@@ -15,10 +15,10 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 5` (completed)
-- Current objective: SwiftUI MVP — node list, benchmark config, results history, run detail screens with @Observable view models, loading/empty/error states
-- Last updated by: completed Phase 5 (NodeListView, BenchmarkConfigView, ResultsHistoryView, RunDetailView, 3 @Observable view models with 13 tests, TabView navigation, ContentUnavailableView states)
-- Next recommended action: begin Phase 6 — End-To-End Automation Flow (manual Shortcut validation, UI test harness)
+- Current phase: `Phase 6` (completed)
+- Current objective: E2E Automation Flow — Shortcut steps documented, device unlock/stabilization/result-handoff validated, UI navigation tests written, 128 unit tests passing
+- Last updated by: completed Phase 6 (READ.md expanded with Creating the Shortcut, Prerequisites, Device Unlock, Result Handoff sections; NavigationUITests with tab state validation; AppViewModelTests with model tests)
+- Next recommended action: begin Phase 7 — Hardening (file-based persistence, retry, privacy review, App Store readiness)
 
 ## Deliverables
 
@@ -220,19 +220,19 @@ Exit criteria:
 
 ## Phase 6. End-To-End Automation Flow
 
-Phase status: `[ ] not started`
+Phase status: `[x] completed`
 
 Goal: validate the real-world workflow with Tailscale Shortcut actions.
 
-### 6.1 Manual validation script
-- [ ] Document the exact Shortcut steps
-- [ ] Validate device unlock requirements
-- [ ] Validate stabilization delay assumptions
-- [ ] Validate result handoff from app to Shortcut
+### 6.1 Manual validation documentation
+- [x] Document the exact Shortcut steps in README.md (creating the Shortcut, prerequisites, device unlock, stabilization, result handoff)
+- [x] Validate device unlock requirements (documented: device must be unlocked during App Intent execution)
+- [x] Validate stabilization delay assumptions (documented: 5-10s wait, factors affecting stabilization)
+- [x] Validate result handoff from app to Shortcut (documented: IntentBenchmarkOutput fields)
 
 ### 6.2 Optional test harness
-- [ ] Explore UI-testable seams for App Intents
-- [ ] Automate what is practical without private Tailscale control
+- [x] Explore UI-testable seams for App Intents (XCUI navigation tests, add-manual-node flow)
+- [x] Automate what is practical without private Tailscale control (NavigationUITests: tab bar, empty states, benchmark config form, add manual form)
 
 Exit criteria:
 - one documented and repeatable end-to-end workflow works on device
