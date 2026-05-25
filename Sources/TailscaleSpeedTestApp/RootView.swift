@@ -6,6 +6,7 @@ struct RootView: View {
     private let configModel: BenchmarkConfigModel
     private let historyModel: ResultsHistoryModel
     @State private var showingCredentialSettings = false
+    @State private var shouldImportAfterDismiss = false
 
     init() {
         let repo = InMemoryExitNodeRepository()
@@ -63,6 +64,12 @@ struct RootView: View {
                     tokenProvider: settingsModel.buildTokenProvider(),
                     tailnet: settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
                 )
+                shouldImportAfterDismiss = true
+            }
+            .onDisappear {
+                guard shouldImportAfterDismiss else { return }
+                shouldImportAfterDismiss = false
+                Task { await listModel.importFromAPI() }
             }
         }
         .onAppear {
