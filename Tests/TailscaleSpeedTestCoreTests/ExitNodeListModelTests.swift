@@ -121,7 +121,7 @@ func listModelImportPopulatesNodes() async throws {
     await model.importFromAPI()
     #expect(model.nodes.count == 2)
     #expect(model.error == nil)
-    #expect(model.importResultMessage == "Imported 2 nodes")
+    #expect(model.importResultMessage == "Imported 2 devices")
 }
 
 @MainActor
@@ -141,7 +141,7 @@ func listModelImportShowsNoNodesMessage() async {
 
     await model.importFromAPI()
     #expect(model.nodes.isEmpty)
-    #expect(model.importResultMessage == "No exit nodes found in tailnet")
+    #expect(model.importResultMessage == "No devices found in tailnet")
 }
 
 @MainActor

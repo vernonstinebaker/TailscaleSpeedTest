@@ -30,7 +30,7 @@ func importMapsDeviceToExitNode() throws {
 }
 
 @Test
-func importSkipsDeviceWithoutExitNodeTag() {
+func importIncludesSubnetRouterWithoutExitNodeTag() {
     let dto = TailscaleDeviceDTO(
         id: "123",
         nodeId: "nTest01",
@@ -43,7 +43,9 @@ func importSkipsDeviceWithoutExitNodeTag() {
     )
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes([dto])
-    #expect(nodes.isEmpty)
+    #expect(nodes.count == 1)
+    #expect(nodes[0].capability.isExitNode == false)
+    #expect(nodes[0].capability.isSubnetRouter == true)
 }
 
 @Test
@@ -77,8 +79,8 @@ func importFiltersMultipleDevices() {
     ]
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes(dtos)
-    #expect(nodes.count == 2)
-    #expect(nodes.map(\.id.rawValue).sorted() == ["n1", "n3"])
+    #expect(nodes.count == 3)
+    #expect(nodes.map(\.id.rawValue).sorted() == ["n1", "n2", "n3"])
 }
 
 @Test
@@ -178,7 +180,7 @@ func importAndMergeWithExistingRepository() async throws {
                            tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
     ]
     let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, into: repo)
+    try await service.importAndMerge(dtos, routes: [:], into: repo)
 
     let allNodes = try await repo.listNodes()
     #expect(allNodes.count == 2)
@@ -208,7 +210,7 @@ func importReplacesPreviouslyImportedNodeWithSameId() async throws {
                            tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
     ]
     let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, into: repo)
+    try await service.importAndMerge(dtos, routes: [:], into: repo)
     let updated = try await repo.node(id: ExitNodeIdentifier(rawValue: "nImported01"))
     #expect(updated?.displayName == "new-name")
     #expect(updated?.source == .imported(provider: "tailscale"))
@@ -231,7 +233,7 @@ func importDoesNotOverwriteManualNodeWithSameId() async throws {
                            tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
     ]
     let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, into: repo)
+    try await service.importAndMerge(dtos, routes: [:], into: repo)
     let node = try await repo.node(id: ExitNodeIdentifier(rawValue: "nImported01"))
     #expect(node?.displayName == "My Manual Override")
     #expect(node?.source == .manual)
@@ -251,7 +253,7 @@ func importRemovesStaleImportedNodes() async throws {
 
     let dtos: [TailscaleDeviceDTO] = []
     let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, into: repo)
+    try await service.importAndMerge(dtos, routes: [:], into: repo)
     let node = try await repo.node(id: ExitNodeIdentifier(rawValue: "nStale"))
     #expect(node == nil)
 }
@@ -278,7 +280,7 @@ func importPreservesManualNodesWhenRemovingStaleImported() async throws {
 
     let dtos: [TailscaleDeviceDTO] = []
     let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, into: repo)
+    try await service.importAndMerge(dtos, routes: [:], into: repo)
     let nodes = try await repo.listNodes()
     #expect(nodes.count == 1)
     #expect(nodes.first?.id.rawValue == "nManual")

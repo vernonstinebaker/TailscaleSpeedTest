@@ -4,6 +4,16 @@ public struct TailscaleDevicesResponse: Codable, Sendable {
     public let devices: [TailscaleDeviceDTO]
 }
 
+public struct DeviceRoutesResponse: Codable, Sendable {
+    public let advertisedRoutes: [String]
+    public let enabledRoutes: [String]
+
+    public init(advertisedRoutes: [String], enabledRoutes: [String]) {
+        self.advertisedRoutes = advertisedRoutes
+        self.enabledRoutes = enabledRoutes
+    }
+}
+
 public struct TailscaleDeviceDTO: Codable, Sendable, Equatable {
     public let id: String
     public let nodeId: String?
