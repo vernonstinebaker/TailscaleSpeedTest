@@ -9,6 +9,7 @@ identifier_name:
 large_tuple:
   warning: 4
   error: 5
+line_length: 160
 disabled_rules:
   - trailing_comma
   - function_body_length

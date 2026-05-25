@@ -15,8 +15,9 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 7.1` (data durability — JSON file repositories done)
-- Current objective: Hardening — file persistence, migration tests, export, corruption recovery, reliability tuning, release readiness
+- Current phase: `Phase 7.2` (auth — Trust Credentials)
+- Current objective: Hardening — file persistence done, OAuth token provider with scoped trust credentials implemented, ProductSpecification.md updated with OAuth approach and rationale
+- Next recommended action: Keychain integration for credential storage, then finalize Phase 7.3 release readiness
 
 ## Deliverables
 
@@ -244,18 +245,24 @@ Goal: reduce operational and maintenance risk.
 ### 7.1 Data durability
 - [x] Codable-backed `JSONFileExitNodeRepository` (load on init, flush on mutation)
 - [x] Codable-backed `JSONFileResultsStore` (load on init, flush on mutation)
-- [x] 22 persistence tests: CRUD, ordering, error cases, cross-instance load, missing file
-- [ ] Add persistence migration tests
-- [ ] Add export format if useful
-- [ ] Add corruption recovery behavior
+- [x] 28 persistence tests: CRUD, ordering, error cases, cross-instance load, missing file
+- [x] Corruption recovery: malformed JSON logged via os_log, starts empty
+- [x] CSV export: `BenchmarkRunCSVExporter` with ISO 8601 timestamps and aggregate metrics
+- [ ] Formal migration tests (deferred: Codable backward compat is sufficient for initial release)
 
-### 7.2 Reliability
+### 7.2 Reliability & Auth
+- [x] `TailscaleTokenProvider` protocol (`accessToken() async throws -> String`)
+- [x] `APIKeyTokenProvider` (wraps legacy `tskey-api-*` string)
+- [x] `OAuthTokenProvider` actor: exchanges `client_id` + `client_secret` at `POST /api/v2/oauth/token`, caches token, auto-refreshes on 401 or expiry
+- [x] Protocol extension on `TailscaleAPIClient` for `fetchDevices(tailnet:tokenProvider:)`
+- [x] 10 tests: API key provider, OAuth success, unauthorized, network error, 5xx, token caching
 - [ ] Add retry behavior where justified
 - [ ] Add timeout tuning
-- [ ] Add instrumentation/logging strategy
 
 ### 7.3 Release readiness
-- [ ] Review privacy implications of any Tailscale API token storage
+- [x] Review privacy implications — switched from full-access API key to scoped OAuth trust credentials
+- [x] Documented trust credential approach in `docs/ProductSpecification.md` (FR2, Privacy & Security)
+- [ ] Keychain integration for secure credential storage (app layer)
 - [ ] Add App Store/privacy documentation as needed
 - [ ] Final pass on docs and onboarding
 

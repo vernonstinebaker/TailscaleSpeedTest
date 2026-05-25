@@ -72,6 +72,16 @@ public actor URLSessionTailscaleAPIClient: TailscaleAPIClient {
     }
 }
 
+public extension TailscaleAPIClient {
+    func fetchDevices(
+        tailnet: String,
+        tokenProvider: TailscaleTokenProvider
+    ) async throws -> [TailscaleDeviceDTO] {
+        let token = try await tokenProvider.accessToken()
+        return try await fetchDevices(tailnet: tailnet, apiKey: token)
+    }
+}
+
 public final class StubTailscaleAPIClient: TailscaleAPIClient {
     public let result: Result<[TailscaleDeviceDTO], Error>
 

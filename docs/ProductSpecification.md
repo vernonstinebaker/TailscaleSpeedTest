@@ -88,6 +88,17 @@ The app must support importing device metadata from the Tailscale API when the u
 
 For this personal-use product, the Tailscale API is the primary exit-node discovery mechanism.
 
+The app supports two authentication approaches:
+- **Legacy API key** (`tskey-api-*`): broad full-access token, expires every 90 days, requires manual rotation
+- **OAuth client (recommended)**: scoped trust credential that never expires, uses minimal scopes (`devices:core:read` + `devices:routes:read`) for read-only device and route access
+
+For OAuth clients, the app exchanges the client ID and client secret at `POST /api/v2/oauth/token` for a short-lived access token, caches it, and auto-refreshes on expiry or 401. The client secret must be stored in the system Keychain.
+
+OAuth clients are preferred because:
+- fine-grained scoping limits blast radius if the credential is compromised
+- the client secret does not expire, eliminating the 90-day rotation problem
+- access tokens are short-lived (typically 1 hour) and transparently refreshed
+
 The app must still allow manual node entry as a fallback when API metadata is incomplete, ambiguous, or temporarily unavailable.
 
 ### FR3. Configure benchmarks
@@ -317,7 +328,10 @@ And each run indicates benchmark mode and target
 - UI state logic must be testable independently from views
 
 ### Privacy and Security
-- any Tailscale API token storage must use secure platform storage
+- Tailscale API credentials must use secure platform storage (Keychain)
+- OAuth client credentials (client ID + client secret) are preferred over full-access API keys
+- OAuth scopes should be limited to `devices:core:read` and `devices:routes:read` — the minimum needed for exit-node discovery
+- Short-lived access tokens (obtained via OAuth token exchange) should be cached in memory, not persisted to disk
 - benchmark history remains local by default
 
 ## Risks And Mitigations

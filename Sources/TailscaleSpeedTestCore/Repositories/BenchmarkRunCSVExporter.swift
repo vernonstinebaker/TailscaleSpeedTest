@@ -4,9 +4,9 @@ public enum BenchmarkRunCSVExporter {
     private static let header = "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps),Samples,Verification State\n"
 
     private static func isoString(from date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.string(from: date)
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
     }
 
     public static func export(runs: [BenchmarkRun]) -> String {
