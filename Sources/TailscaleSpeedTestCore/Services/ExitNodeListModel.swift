@@ -65,14 +65,15 @@ public class ExitNodeListModel {
             return
         }
 
-        if let tokenProvider, let tailnet {
+        if let tokenProvider {
+            let resolvedTailnet = tailnet ?? "-"
             isLoading = true
             error = nil
             do {
                 try await importService.importFromAPI(
                     client: apiClient,
                     tokenProvider: tokenProvider,
-                    tailnet: tailnet,
+                    tailnet: resolvedTailnet,
                     into: repository
                 )
                 nodes = try await repository.listNodes()

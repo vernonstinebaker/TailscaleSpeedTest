@@ -6,6 +6,19 @@ public enum TailscaleAPIError: Error, Equatable, Sendable {
     case networkError(underlying: String)
 }
 
+extension TailscaleAPIError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .unauthorized:
+            return "Unauthorized — check your API credentials or OAuth token scopes"
+        case .invalidResponse:
+            return "Invalid response from Tailscale API"
+        case let .networkError(underlying):
+            return "Network error: \(underlying)"
+        }
+    }
+}
+
 public struct TailscaleAPIConfiguration: Sendable, Equatable {
     public let tailnet: String
     public let apiKey: String

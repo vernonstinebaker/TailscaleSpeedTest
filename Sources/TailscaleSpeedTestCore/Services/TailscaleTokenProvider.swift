@@ -122,6 +122,25 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
     }
 }
 
+extension OAuthTokenProvider.OAuthError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            return "Invalid OAuth token endpoint URL"
+        case .invalidResponse:
+            return "Invalid response from OAuth token endpoint"
+        case .unauthorized:
+            return "OAuth client credentials are invalid or expired"
+        case let .tokenExchangeFailed(statusCode):
+            return "OAuth token exchange failed with HTTP \(statusCode)"
+        case let .networkError(underlying):
+            return "Network error during OAuth token exchange: \(underlying)"
+        case let .allRetriesExhausted(attempts):
+            return "OAuth token exchange failed after \(attempts) attempts"
+        }
+    }
+}
+
 struct OAuthTokenResponse: Codable {
     let accessToken: String
     let tokenType: String // periphery:ignore
