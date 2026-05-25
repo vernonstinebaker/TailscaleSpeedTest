@@ -1,12 +1,8 @@
 import Foundation
 
 public enum TailscaleAPIError: Error, Equatable, Sendable {
-    case invalidURL
-    case invalidResponse
-    case httpError(statusCode: Int)
     case unauthorized
-    case rateLimited
-    case decodingFailed
+    case invalidResponse
     case networkError(underlying: String)
 }
 
@@ -28,7 +24,17 @@ public protocol TailscaleAPIClient: Sendable {
     func fetchDevices(tailnet: String, apiKey: String) async throws -> [TailscaleDeviceDTO]
 }
 
-public actor URLSessionTailscaleAPIClient: TailscaleAPIClient {
+public extension TailscaleAPIClient {
+    func fetchDevices(
+        tailnet: String,
+        tokenProvider: TailscaleTokenProvider
+    ) async throws -> [TailscaleDeviceDTO] {
+        let token = try await tokenProvider.accessToken()
+        return try await fetchDevices(tailnet: tailnet, apiKey: token)
+    }
+}
+
+public final class URLSessionTailscaleAPIClient: TailscaleAPIClient {
     private let session: URLSession
 
     public init(session: URLSession = .shared) {
@@ -36,9 +42,7 @@ public actor URLSessionTailscaleAPIClient: TailscaleAPIClient {
     }
 
     public func fetchDevices(tailnet: String, apiKey: String) async throws -> [TailscaleDeviceDTO] {
-        guard let url = URL(string: "https://api.tailscale.com/api/v2/tailnet/\(tailnet)/devices") else {
-            throw TailscaleAPIError.invalidURL
-        }
+        let url = URL(string: "https://api.tailscale.com/api/v2/tailnet/\(tailnet)/devices")!
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -56,29 +60,13 @@ public actor URLSessionTailscaleAPIClient: TailscaleAPIClient {
 
         switch httpResponse.statusCode {
         case 200:
-            do {
-                let decoded = try JSONDecoder().decode(TailscaleDevicesResponse.self, from: data)
-                return decoded.devices
-            } catch {
-                throw TailscaleAPIError.decodingFailed
-            }
+            let decoded = try JSONDecoder().decode(TailscaleDevicesResponse.self, from: data)
+            return decoded.devices
         case 401:
             throw TailscaleAPIError.unauthorized
-        case 429:
-            throw TailscaleAPIError.rateLimited
         default:
-            throw TailscaleAPIError.httpError(statusCode: httpResponse.statusCode)
+            throw TailscaleAPIError.networkError(underlying: "HTTP \(httpResponse.statusCode)")
         }
-    }
-}
-
-public extension TailscaleAPIClient {
-    func fetchDevices(
-        tailnet: String,
-        tokenProvider: TailscaleTokenProvider
-    ) async throws -> [TailscaleDeviceDTO] {
-        let token = try await tokenProvider.accessToken()
-        return try await fetchDevices(tailnet: tailnet, apiKey: token)
     }
 }
 

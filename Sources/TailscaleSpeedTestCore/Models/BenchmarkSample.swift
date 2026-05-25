@@ -1,14 +1,14 @@
 import Foundation
 
-public struct BenchmarkSample: Codable, Equatable, Identifiable, Sendable {
-    public enum Outcome: Codable, Equatable, Sendable {
+public struct BenchmarkSample: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public enum Outcome: Codable, Equatable, Hashable, Sendable {
         case success
         case failure(reason: String)
     }
 
     public let id: UUID
-    public let exitNodeID: ExitNodeIdentifier
-    public let targetIdentifier: String
+    public let exitNodeID: ExitNodeIdentifier // periphery:ignore
+    public let targetIdentifier: String // periphery:ignore
     public let startedAt: Date
     public let endedAt: Date
     public let latencyMilliseconds: Double?

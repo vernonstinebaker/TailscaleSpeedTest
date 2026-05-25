@@ -3,8 +3,8 @@ import Foundation
 import TailscaleSpeedTestCore
 
 struct RunBenchmarkIntent: AppIntent {
-    static var title: LocalizedStringResource = "Run Benchmark"
-    static var description = IntentDescription(
+    nonisolated(unsafe) static var title: LocalizedStringResource = "Run Benchmark"
+    nonisolated(unsafe) static var description = IntentDescription(
         "Runs a speed benchmark through the selected Tailscale exit node against a fixed external target."
     )
 

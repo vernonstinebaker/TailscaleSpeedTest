@@ -2,6 +2,7 @@
 import TailscaleSpeedTestCore
 import XCTest
 
+@MainActor
 final class AppViewModelTests: XCTestCase {
     func testExitNodeListModelLoadsNodes() async throws {
         let repo = InMemoryExitNodeRepository()
@@ -25,8 +26,7 @@ final class AppViewModelTests: XCTestCase {
     func testBenchmarkConfigModelShowsErrorWithoutNode() async {
         let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
         let store = InMemoryResultsStore()
-        let repo = InMemoryExitNodeRepository()
-        let model = await BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+        let model = await BenchmarkConfigModel(runner: runner, store: store)
 
         await model.runBenchmark()
         XCTAssertEqual(model.error, "No exit node selected")

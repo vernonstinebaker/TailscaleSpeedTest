@@ -12,16 +12,13 @@ public class BenchmarkConfigModel {
 
     private let runner: BenchmarkRunner
     private let store: ResultsStore
-    private let repository: ExitNodeRepository
 
     public init(
         runner: BenchmarkRunner,
-        store: ResultsStore,
-        repository: ExitNodeRepository
+        store: ResultsStore
     ) {
         self.runner = runner
         self.store = store
-        self.repository = repository
     }
 
     public func runBenchmark() async {

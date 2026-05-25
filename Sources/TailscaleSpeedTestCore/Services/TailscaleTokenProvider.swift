@@ -23,29 +23,56 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
         case unauthorized
         case tokenExchangeFailed(statusCode: Int)
         case networkError(underlying: String)
+        case allRetriesExhausted(attempts: Int)
     }
 
     private let clientID: String
     private let clientSecret: String
     private let session: URLSession
+    private let maxRetries: Int
+    private let baseDelay: TimeInterval
     private var cachedToken: String?
     private var expiresAt: Date?
 
     public init(
         clientID: String,
         clientSecret: String,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        maxRetries: Int = 3,
+        baseDelay: TimeInterval = 1.0
     ) {
         self.clientID = clientID
         self.clientSecret = clientSecret
         self.session = session
+        self.maxRetries = maxRetries
+        self.baseDelay = baseDelay
     }
 
     public func accessToken() async throws -> String {
         if let token = cachedToken, let expiresAt, expiresAt > Date().addingTimeInterval(60) {
             return token
         }
-        return try await exchangeToken()
+        return try await exchangeTokenWithRetry()
+    }
+
+    private func exchangeTokenWithRetry() async throws -> String {
+        var lastError: Error = OAuthError.allRetriesExhausted(attempts: maxRetries + 1)
+
+        for attempt in 0 ... maxRetries {
+            do {
+                return try await exchangeToken()
+            } catch OAuthError.unauthorized {
+                throw OAuthError.unauthorized
+            } catch {
+                lastError = error
+                if attempt < maxRetries {
+                    let delay = baseDelay * pow(2.0, Double(attempt))
+                    try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                }
+            }
+        }
+
+        throw lastError
     }
 
     private func exchangeToken() async throws -> String {
@@ -56,6 +83,7 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
 
         let credentials = "\(clientID):\(clientSecret)"
         guard let credentialData = credentials.data(using: .utf8) else {
@@ -96,6 +124,6 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
 
 struct OAuthTokenResponse: Codable {
     let accessToken: String
-    let tokenType: String
+    let tokenType: String // periphery:ignore
     let expiresIn: Int
 }

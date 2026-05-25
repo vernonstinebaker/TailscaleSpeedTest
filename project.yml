@@ -17,6 +17,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
         SWIFT_VERSION: 6.0
+        GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
           - UIInterfaceOrientationPortrait
@@ -34,6 +35,10 @@ targets:
     platform: iOS
     sources:
       - path: Tests/TailscaleSpeedTestAppTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTestTests
+        GENERATE_INFOPLIST_FILE: true
     dependencies:
       - target: TailscaleSpeedTest
       - package: TailscaleSpeedTestCore
@@ -42,6 +47,10 @@ targets:
     platform: iOS
     sources:
       - path: Tests/TailscaleSpeedTestUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTestUITests
+        GENERATE_INFOPLIST_FILE: true
     dependencies:
       - target: TailscaleSpeedTest
 schemes:

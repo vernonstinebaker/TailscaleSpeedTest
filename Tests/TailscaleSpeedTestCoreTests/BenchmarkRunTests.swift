@@ -116,8 +116,7 @@ func benchmarkConfigurationCodableRoundTrip() throws {
     let config = BenchmarkConfiguration(
         targetStrategy: .fixed(identifier: "benchmark.example.com"),
         sampleCount: 5,
-        timeoutInterval: 60,
-        note: "test run"
+        timeoutInterval: 60
     )
     let data = try JSONEncoder().encode(config)
     let decoded = try JSONDecoder().decode(BenchmarkConfiguration.self, from: data)

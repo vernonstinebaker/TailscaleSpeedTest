@@ -1,0 +1,90 @@
+import SwiftUI
+import TailscaleSpeedTestCore
+
+struct CredentialSettingsView: View {
+    @State private var model = CredentialSettingsModel()
+    @State private var savedSuccessfully = false
+    let onSave: (CredentialSettingsModel) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Tailscale Network") {
+                    TextField("Tailnet name", text: $model.tailnet)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                }
+
+                Section("Authentication") {
+                    Picker("Method", selection: $model.authMethod) {
+                        ForEach(CredentialSettingsModel.AuthMethod.allCases, id: \.self) { method in
+                            Text(method.rawValue).tag(method)
+                        }
+                    }
+
+                    switch model.authMethod {
+                    case .apiKey:
+                        SecureField("API Key (tskey-api-...)", text: $model.apiKey)
+                            .autocapitalization(.none)
+                            .disableAutocorrection(true)
+                    case .oauth:
+                        SecureField("Client ID", text: $model.oauthClientID)
+                            .autocapitalization(.none)
+                            .disableAutocorrection(true)
+                        SecureField("Client Secret", text: $model.oauthClientSecret)
+                            .autocapitalization(.none)
+                            .disableAutocorrection(true)
+                    }
+                }
+
+                Section {
+                    Button("Save") {
+                        model.save()
+                        onSave(model)
+                        savedSuccessfully = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(0.8))
+                            dismiss()
+                        }
+                    }
+                    .disabled(!model.isConfigured)
+
+                    Button("Clear Credentials", role: .destructive) {
+                        model.clear()
+                        onSave(model)
+                    }
+                }
+            }
+            .navigationTitle("API Settings")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .overlay {
+                if savedSuccessfully {
+                    savedOverlay
+                        .transition(.opacity.animation(.easeInOut(duration: 0.2)))
+                }
+            }
+        }
+    }
+
+    private var savedOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.3)
+                .ignoresSafeArea()
+            VStack(spacing: 12) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.green)
+                Text("Credentials Saved")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+            }
+            .padding(24)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+}

@@ -17,8 +17,8 @@ public struct TailscaleDeviceDTO: Codable, Sendable, Equatable {
     public let enabledRoutes: [String]?
     public let isExternal: Bool?
     public let authorized: Bool?
-    public let lastSeen: String?
-    public let created: String?
+    public let lastSeen: String? // periphery:ignore
+    public let created: String? // periphery:ignore
 
     public init(
         id: String,

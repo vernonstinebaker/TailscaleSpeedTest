@@ -12,6 +12,16 @@ public struct ExitNodeImportService: Sendable {
         try await importAndMerge(dtos, into: repository)
     }
 
+    public func importFromAPI(
+        client: TailscaleAPIClient,
+        tokenProvider: TailscaleTokenProvider,
+        tailnet: String,
+        into repository: ExitNodeRepository
+    ) async throws {
+        let dtos = try await client.fetchDevices(tailnet: tailnet, tokenProvider: tokenProvider)
+        try await importAndMerge(dtos, into: repository)
+    }
+
     public func importAndMerge(
         _ dtos: [TailscaleDeviceDTO],
         into repository: ExitNodeRepository

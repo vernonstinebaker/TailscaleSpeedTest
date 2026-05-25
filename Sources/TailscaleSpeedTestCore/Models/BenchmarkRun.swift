@@ -1,7 +1,7 @@
 import Foundation
 
-public struct BenchmarkRun: Codable, Equatable, Identifiable, Sendable {
-    public enum VerificationState: Codable, Equatable, Sendable {
+public struct BenchmarkRun: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public enum VerificationState: Codable, Equatable, Hashable, Sendable {
         case verified
         case unverified(reason: String)
         case unknown

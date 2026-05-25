@@ -8,18 +8,21 @@ private final class StubURLProtocol: URLProtocol {
     nonisolated(unsafe) static var handler: (@Sendable (URLRequest) -> (Data, HTTPURLResponse))?
     nonisolated(unsafe) static var error: Error?
     nonisolated(unsafe) static var exchangeCount = 0
+    nonisolated(unsafe) static var failFirstAttempts = 0
 
-    override class func canInit(with _: URLRequest) -> Bool {
+    override static func canInit(with _: URLRequest) -> Bool {
         true
     }
 
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest {
         request
     }
 
     override func startLoading() {
-        if let error = Self.error {
-            client?.urlProtocol(self, didFailWithError: error)
+        Self.exchangeCount += 1
+        if Self.exchangeCount <= Self.failFirstAttempts {
+            let nsError = Self.error ?? URLError(.networkConnectionLost)
+            client?.urlProtocol(self, didFailWithError: nsError)
             return
         }
         guard let handler = Self.handler else {
@@ -41,8 +44,7 @@ private var stubSession: URLSession {
     return URLSession(configuration: config)
 }
 
-private let stubQueue = DispatchQueue(label: "test-stub")
-
+// swiftlint:disable:next type_body_length
 @Suite(.serialized) struct TailscaleTokenProviderTests {
     // MARK: - APIKeyTokenProvider Tests
 
@@ -95,11 +97,13 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         defer {
             StubURLProtocol.handler = nil
             StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
         }
         StubURLProtocol.handler = { _ in
-            let data = """
+            let data = Data("""
             {"error":"invalid_client"}
-            """.data(using: .utf8)!
+            """.utf8)
             let response = HTTPURLResponse(
                 url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
                 statusCode: 401,
@@ -128,11 +132,13 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         defer {
             StubURLProtocol.handler = nil
             StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
         }
         StubURLProtocol.handler = { _ in
-            let data = """
+            let data = Data("""
             {"access_token":"tskey-oauth-scoped","token_type":"bearer","expires_in":3600}
-            """.data(using: .utf8)!
+            """.utf8)
             let response = HTTPURLResponse(
                 url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
                 statusCode: 200,
@@ -157,13 +163,13 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         defer {
             StubURLProtocol.handler = nil
             StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
         }
-        StubURLProtocol.exchangeCount = 0
         StubURLProtocol.handler = { _ in
-            StubURLProtocol.exchangeCount += 1
-            let data = """
+            let data = Data("""
             {"access_token":"tskey-cached","token_type":"bearer","expires_in":3600}
-            """.data(using: .utf8)!
+            """.utf8)
             let response = HTTPURLResponse(
                 url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
                 statusCode: 200,
@@ -190,13 +196,18 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         defer {
             StubURLProtocol.handler = nil
             StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
         }
+        StubURLProtocol.failFirstAttempts = 1
         StubURLProtocol.error = URLError(.notConnectedToInternet)
 
         let provider = OAuthTokenProvider(
             clientID: "client",
             clientSecret: "secret",
-            session: stubSession
+            session: stubSession,
+            maxRetries: 0,
+            baseDelay: 0.01
         )
 
         do {
@@ -216,6 +227,8 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         defer {
             StubURLProtocol.handler = nil
             StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
         }
         StubURLProtocol.handler = { _ in
             let data = Data()
@@ -240,5 +253,119 @@ private let stubQueue = DispatchQueue(label: "test-stub")
         } catch let error as OAuthTokenProvider.OAuthError {
             #expect(error == .tokenExchangeFailed(statusCode: 500))
         }
+    }
+
+    // MARK: - Retry Tests
+
+    @Test
+    func oAuthProviderRetriesOnNetworkError() async throws {
+        defer {
+            StubURLProtocol.handler = nil
+            StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
+        }
+        StubURLProtocol.handler = { _ in
+            let data = Data()
+            let response = HTTPURLResponse(
+                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            return (data, response)
+        }
+        StubURLProtocol.failFirstAttempts = 3
+
+        let provider = OAuthTokenProvider(
+            clientID: "client",
+            clientSecret: "secret",
+            session: stubSession,
+            maxRetries: 2,
+            baseDelay: 0.01
+        )
+
+        do {
+            _ = try await provider.accessToken()
+            Issue.record("Expected network error after retries exhausted")
+        } catch let error as OAuthTokenProvider.OAuthError {
+            if case .networkError = error {
+                // expected — retries exhausted, last error propagated
+            } else {
+                Issue.record("Expected networkError, got \(error)")
+            }
+        }
+    }
+
+    @Test
+    func oAuthProviderSucceedsAfterRetry() async throws {
+        defer {
+            StubURLProtocol.handler = nil
+            StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
+        }
+        StubURLProtocol.handler = { _ in
+            let data = Data("""
+            {"access_token":"tskey-after-retry","token_type":"bearer","expires_in":3600}
+            """.utf8)
+            let response = HTTPURLResponse(
+                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            return (data, response)
+        }
+        StubURLProtocol.failFirstAttempts = 1
+
+        let provider = OAuthTokenProvider(
+            clientID: "client",
+            clientSecret: "secret",
+            session: stubSession,
+            maxRetries: 2,
+            baseDelay: 0.01
+        )
+
+        let token = try await provider.accessToken()
+        #expect(token == "tskey-after-retry")
+    }
+
+    @Test
+    func oAuthProviderDoesNotRetryOnUnauthorized() async throws {
+        defer {
+            StubURLProtocol.handler = nil
+            StubURLProtocol.error = nil
+            StubURLProtocol.exchangeCount = 0
+            StubURLProtocol.failFirstAttempts = 0
+        }
+        StubURLProtocol.handler = { _ in
+            let data = Data("""
+            {"error":"invalid_client"}
+            """.utf8)
+            let response = HTTPURLResponse(
+                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
+                statusCode: 401,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            return (data, response)
+        }
+
+        let provider = OAuthTokenProvider(
+            clientID: "bad-client",
+            clientSecret: "bad-secret",
+            session: stubSession,
+            maxRetries: 3,
+            baseDelay: 0.01
+        )
+
+        do {
+            _ = try await provider.accessToken()
+            Issue.record("Expected unauthorized")
+        } catch let error as OAuthTokenProvider.OAuthError {
+            #expect(error == .unauthorized)
+        }
+        #expect(StubURLProtocol.exchangeCount == 1)
     }
 }

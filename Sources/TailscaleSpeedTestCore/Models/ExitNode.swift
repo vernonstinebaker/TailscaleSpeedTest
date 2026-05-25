@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ExitNode: Codable, Equatable, Identifiable, Comparable, Sendable {
+public struct ExitNode: Codable, Equatable, Hashable, Identifiable, Comparable, Sendable {
     public let id: ExitNodeIdentifier
     public var displayName: String
     public var tailscaleDeviceName: String?
@@ -9,7 +9,7 @@ public struct ExitNode: Codable, Equatable, Identifiable, Comparable, Sendable {
     public var note: String?
     public var source: ExitNodeSource
     public var capability: ExitNodeCapability
-    public var createdAt: Date
+    public var createdAt: Date // periphery:ignore
     public var updatedAt: Date
 
     public init(

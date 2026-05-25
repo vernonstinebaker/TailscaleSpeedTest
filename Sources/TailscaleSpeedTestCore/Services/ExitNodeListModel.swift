@@ -6,22 +6,37 @@ public class ExitNodeListModel {
     public var nodes: [ExitNode] = []
     public var isLoading = false
     public var error: String?
+    public var importResultMessage: String?
 
     private let repository: ExitNodeRepository
     private let importService: ExitNodeImportService?
     private let apiClient: TailscaleAPIClient?
     private let apiConfig: TailscaleAPIConfiguration?
+    private var tokenProvider: TailscaleTokenProvider?
+    private var tailnet: String?
 
     public init(
         repository: ExitNodeRepository,
         importService: ExitNodeImportService? = nil,
         apiClient: TailscaleAPIClient? = nil,
-        apiConfig: TailscaleAPIConfiguration? = nil
+        apiConfig: TailscaleAPIConfiguration? = nil,
+        tokenProvider: TailscaleTokenProvider? = nil,
+        tailnet: String? = nil
     ) {
         self.repository = repository
         self.importService = importService
         self.apiClient = apiClient
         self.apiConfig = apiConfig
+        self.tokenProvider = tokenProvider
+        self.tailnet = tailnet
+    }
+
+    public func updateCredentials(
+        tokenProvider: TailscaleTokenProvider?,
+        tailnet: String?
+    ) {
+        self.tokenProvider = tokenProvider
+        self.tailnet = tailnet
     }
 
     public func loadNodes() async {
@@ -45,7 +60,34 @@ public class ExitNodeListModel {
     }
 
     public func importFromAPI() async {
-        guard let importService, let apiClient, let apiConfig else {
+        guard let importService, let apiClient else {
+            error = "Tailscale API not configured"
+            return
+        }
+
+        if let tokenProvider, let tailnet {
+            isLoading = true
+            error = nil
+            do {
+                try await importService.importFromAPI(
+                    client: apiClient,
+                    tokenProvider: tokenProvider,
+                    tailnet: tailnet,
+                    into: repository
+                )
+                nodes = try await repository.listNodes()
+                if !nodes.isEmpty {
+                    let imported = nodes.filter { if case .imported = $0.source { true } else { false } }
+                    importResultMessage = "Imported \(imported.count) node\(imported.count == 1 ? "" : "s")"
+                }
+            } catch {
+                self.error = error.localizedDescription
+            }
+            isLoading = false
+            return
+        }
+
+        guard let apiConfig else {
             error = "Tailscale API not configured"
             return
         }

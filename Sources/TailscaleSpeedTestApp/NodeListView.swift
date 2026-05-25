@@ -38,6 +38,7 @@ struct NodeListView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Import", systemImage: "arrow.down.doc") {
+                    model.importResultMessage = nil
                     Task { await model.importFromAPI() }
                 }
             }
@@ -57,6 +58,37 @@ struct NodeListView: View {
             set: { if !$0 { model.error = nil } }
         )) {
             Text(model.error ?? "")
+        }
+        .overlay(alignment: .bottom) {
+            if let message = model.importResultMessage {
+                importBanner(message)
+            }
+        }
+    }
+
+    private func importBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: message.hasPrefix("Imported") ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(message.hasPrefix("Imported") ? .green : .orange)
+            Text(message)
+                .font(.subheadline)
+            Button {
+                model.importResultMessage = nil
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .onAppear {
+            Task {
+                try? await Task.sleep(for: .seconds(4))
+                withAnimation { model.importResultMessage = nil }
+            }
         }
     }
 }

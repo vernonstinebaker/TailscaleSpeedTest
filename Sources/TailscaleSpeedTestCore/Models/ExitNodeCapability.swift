@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ExitNodeCapability: Codable, Equatable, Sendable {
+public struct ExitNodeCapability: Codable, Equatable, Hashable, Sendable {
     public var isExitNode: Bool
     public var isSubnetRouter: Bool
 

@@ -3,8 +3,8 @@ import Foundation
 import TailscaleSpeedTestCore
 
 struct IntentBenchmarkOutput: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Benchmark Result"
-    static var defaultQuery = IntentBenchmarkOutputQuery()
+    nonisolated(unsafe) static var typeDisplayRepresentation: TypeDisplayRepresentation = "Benchmark Result"
+    nonisolated(unsafe) static var defaultQuery = IntentBenchmarkOutputQuery()
 
     let id: String
     let nodeIdentifier: String

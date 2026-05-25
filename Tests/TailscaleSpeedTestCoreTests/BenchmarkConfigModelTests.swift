@@ -20,7 +20,7 @@ func configModelShowsErrorWhenNoNodeSelected() async {
     ))
     let store = InMemoryResultsStore()
     let repo = InMemoryExitNodeRepository()
-    let model = BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+    let model = BenchmarkConfigModel(runner: runner, store: store)
 
     await model.runBenchmark()
     #expect(model.error == "No exit node selected")
@@ -64,7 +64,7 @@ func configModelRunsBenchmarkAndSavesResult() async throws {
     )
     let runner = StubBenchmarkRunner(stubResult: .success(expectedRun))
     let store = InMemoryResultsStore()
-    let model = BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+    let model = BenchmarkConfigModel(runner: runner, store: store)
     model.selectedNodeID = node.id
 
     await model.runBenchmark()
@@ -85,7 +85,7 @@ func configModelClearResultResetsState() async {
     let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
     let store = InMemoryResultsStore()
     let repo = InMemoryExitNodeRepository()
-    let model = BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+    let model = BenchmarkConfigModel(runner: runner, store: store)
 
     model.selectedNodeID = ExitNodeIdentifier(rawValue: "n1")
     await model.runBenchmark()
@@ -111,7 +111,7 @@ func configModelHandlesRunnerError() async throws {
 
     let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
     let store = InMemoryResultsStore()
-    let model = BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+    let model = BenchmarkConfigModel(runner: runner, store: store)
     model.selectedNodeID = node.id
 
     await model.runBenchmark()

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct BenchmarkAggregate: Codable, Equatable, Sendable {
+public struct BenchmarkAggregate: Codable, Equatable, Hashable, Sendable {
     public var duration: TimeInterval
     public var sampleCount: Int
     public var successCount: Int

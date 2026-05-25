@@ -48,4 +48,25 @@ final class NavigationUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Add Manual Node"].exists)
         }
     }
+
+    func testSettingsButtonOpensCredentialSheet() {
+        let app = XCUIApplication()
+        app.tabBars.buttons["Nodes"].tap()
+
+        let gear = app.buttons["settings-button"]
+        XCTAssertTrue(gear.exists)
+        gear.tap()
+
+        let sheet = app.navigationBars["API Settings"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+    }
+
+    func testSettingsSheetHasTailnetField() {
+        let app = XCUIApplication()
+        app.tabBars.buttons["Nodes"].tap()
+        app.buttons["settings-button"].tap()
+
+        let tailnetField = app.textFields["Tailnet name"]
+        XCTAssertTrue(tailnetField.waitForExistence(timeout: 2))
+    }
 }

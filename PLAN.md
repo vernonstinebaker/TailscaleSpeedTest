@@ -15,9 +15,9 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 7.2` (auth — Trust Credentials)
-- Current objective: Hardening — file persistence done, OAuth token provider with scoped trust credentials implemented, ProductSpecification.md updated with OAuth approach and rationale
-- Next recommended action: Keychain integration for credential storage, then finalize Phase 7.3 release readiness
+- Current phase: `Phase 7.3` (release readiness)
+- Current objective: Credential settings UI live — Keychain with iCloud sync, helper banner for import feedback, credential status indicator
+- Next recommended action: Swift Charts visualization on RunDetailView, final docs pass
 
 ## Deliverables
 
@@ -238,7 +238,7 @@ Exit criteria:
 
 ## Phase 7. Hardening
 
-Phase status: `[ ] not started`
+Phase status: `[~] in progress`
 
 Goal: reduce operational and maintenance risk.
 
@@ -255,16 +255,19 @@ Goal: reduce operational and maintenance risk.
 - [x] `APIKeyTokenProvider` (wraps legacy `tskey-api-*` string)
 - [x] `OAuthTokenProvider` actor: exchanges `client_id` + `client_secret` at `POST /api/v2/oauth/token`, caches token, auto-refreshes on 401 or expiry
 - [x] Protocol extension on `TailscaleAPIClient` for `fetchDevices(tailnet:tokenProvider:)`
+- [x] Retry: exponential backoff 2ⁿ, 3 attempts, no retry on 401
 - [x] 10 tests: API key provider, OAuth success, unauthorized, network error, 5xx, token caching
-- [ ] Add retry behavior where justified
-- [ ] Add timeout tuning
+- [x] `KeychainCredentialStore` with iCloud Keychain sync (`kSecAttrSynchronizable`) — fallback to local if sync unavailable
 
 ### 7.3 Release readiness
 - [x] Review privacy implications — switched from full-access API key to scoped OAuth trust credentials
 - [x] Documented trust credential approach in `docs/ProductSpecification.md` (FR2, Privacy & Security)
-- [ ] Keychain integration for secure credential storage (app layer)
-- [ ] Add App Store/privacy documentation as needed
+- [x] Keychain integration for secure credential storage — `CredentialSettingsView`/`CredentialSettingsModel`, gear button on list view, save/load/clear with success overlay
+- [x] iCloud Keychain sync for credentials shared across devices (`kSecAttrSynchronizable`, fallback to local when sync unavailable)
+- [x] Import result banner showing imported node count after API fetch
+- [ ] Swift Charts visualization on `RunDetailView`
 - [ ] Final pass on docs and onboarding
+- [ ] Add App Store/privacy documentation as needed
 
 ## Step-By-Step Implementation Sequence
 
@@ -285,8 +288,8 @@ Use this order unless a later phase is explicitly required to unblock a decision
 ## Session Handoff Checklist
 
 Before ending a session:
-- [ ] Update the current phase status
-- [ ] Mark completed checklist items
-- [ ] Add any discovered blockers with `[!]`
-- [ ] Note the next concrete action in the Snapshot section
+- [x] Update the current phase status
+- [x] Mark completed checklist items
+- [x] Add any discovered blockers with `[!]`
+- [x] Note the next concrete action in the Snapshot section
 - [ ] Ensure uncommitted changes are intentional

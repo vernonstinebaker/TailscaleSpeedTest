@@ -5,6 +5,7 @@ struct RootView: View {
     private let listModel: ExitNodeListModel
     private let configModel: BenchmarkConfigModel
     private let historyModel: ResultsHistoryModel
+    @State private var showingCredentialSettings = false
 
     init() {
         let repo = InMemoryExitNodeRepository()
@@ -12,8 +13,12 @@ struct RootView: View {
         let runner = URLSessionBenchmarkRunner()
         let importService = ExitNodeImportService()
 
-        listModel = ExitNodeListModel(repository: repo, importService: importService)
-        configModel = BenchmarkConfigModel(runner: runner, store: store, repository: repo)
+        listModel = ExitNodeListModel(
+            repository: repo,
+            importService: importService,
+            apiClient: URLSessionTailscaleAPIClient()
+        )
+        configModel = BenchmarkConfigModel(runner: runner, store: store)
         historyModel = ResultsHistoryModel(store: store)
     }
 
@@ -23,6 +28,14 @@ struct RootView: View {
                 NodeListView(model: listModel)
                     .navigationDestination(for: ExitNode.self) { node in
                         NodeDetailView(node: node)
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Settings", systemImage: "gearshape") {
+                                showingCredentialSettings = true
+                            }
+                            .accessibilityIdentifier("settings-button")
+                        }
                     }
             }
             .tabItem {
@@ -42,6 +55,23 @@ struct RootView: View {
             }
             .tabItem {
                 Label("History", systemImage: "clock.arrow.circlepath")
+            }
+        }
+        .sheet(isPresented: $showingCredentialSettings) {
+            CredentialSettingsView { settingsModel in
+                listModel.updateCredentials(
+                    tokenProvider: settingsModel.buildTokenProvider(),
+                    tailnet: settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
+                )
+            }
+        }
+        .onAppear {
+            let model = CredentialSettingsModel()
+            if model.isConfigured {
+                listModel.updateCredentials(
+                    tokenProvider: model.buildTokenProvider(),
+                    tailnet: model.tailnet.isEmpty ? nil : model.tailnet
+                )
             }
         }
     }

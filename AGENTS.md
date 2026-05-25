@@ -43,6 +43,7 @@ When resuming from a broken session:
 - `docs/ProductSpecification.md` is the authoritative product behavior document
 - `project.yml` is the authoritative Xcode project definition
 - `Package.swift` is the authoritative SwiftPM package definition
+- `.periphery.yml` is the authoritative Periphery configuration
 
 Do not edit generated `.xcodeproj` files directly. Regenerate from `project.yml`.
 
@@ -52,7 +53,6 @@ Do not edit generated `.xcodeproj` files directly. Regenerate from `project.yml`
 2. Keep Tailscale orchestration behind protocols. App code must not assume a single automation transport forever.
 3. Model app-side automation as an explicit seam:
    - `ExitNodeRepository`
-   - `AutomationStatusProvider`
    - `BenchmarkRunner`
    - `ResultsStore`
 4. Use App Intents for any automation entry points owned by this app.
@@ -111,6 +111,7 @@ swift build
 swift test
 swiftformat --lint .
 swiftlint --strict
+periphery scan --skip-build
 ```
 
 If XcodeGen is installed:
@@ -179,6 +180,7 @@ swift build
 swift test
 swiftformat --lint .
 swiftlint --strict
+periphery scan --skip-build
 xcodegen generate
 ./Scripts/generate-xcodeproj.sh
 ./Scripts/test.sh
