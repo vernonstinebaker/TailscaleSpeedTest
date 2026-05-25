@@ -1,4 +1,12 @@
 name: TailscaleSpeedTest
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: "5UA94R9MZH"
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
+    Release: {}
 options:
   minimumXcodeGenVersion: 2.38.0
   deploymentTarget:
@@ -16,11 +24,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
-        SWIFT_VERSION: 6.0
         GENERATE_INFOPLIST_FILE: true
-        CODE_SIGN_STYLE: Manual
-        CODE_SIGN_IDENTITY: "-"
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
           - UIInterfaceOrientationPortrait
@@ -42,6 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTestTests
         GENERATE_INFOPLIST_FILE: true
+        CODE_SIGNING_ALLOWED: "NO"
     dependencies:
       - target: TailscaleSpeedTest
       - package: TailscaleSpeedTestCore
@@ -54,6 +59,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTestUITests
         GENERATE_INFOPLIST_FILE: true
+        CODE_SIGNING_ALLOWED: "NO"
     dependencies:
       - target: TailscaleSpeedTest
 schemes:
