@@ -17,12 +17,21 @@ let package = Package(
             targets: ["TailscaleSpeedTestBenchmarkService"]
         ),
     ],
+    dependencies: [
+        .package(
+            url: "https://github.com/hummingbird-project/hummingbird.git",
+            from: "2.0.0"
+        ),
+    ],
     targets: [
         .target(
             name: "TailscaleSpeedTestCore"
         ),
         .executableTarget(
-            name: "TailscaleSpeedTestBenchmarkService"
+            name: "TailscaleSpeedTestBenchmarkService",
+            dependencies: [
+                .product(name: "Hummingbird", package: "hummingbird"),
+            ]
         ),
         .testTarget(
             name: "TailscaleSpeedTestCoreTests",
