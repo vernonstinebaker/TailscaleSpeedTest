@@ -15,10 +15,10 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 3` (completed)
-- Current objective: Benchmark Engine — BenchmarkTarget, BenchmarkRunner, URLSession-backed runner, stubs, Hummingbird-based benchmark service (ping/download/upload), 111 unit tests passing
-- Last updated by: implemented Phase 3.2 (URLSessionBenchmarkRunner with parallel latency/download/upload measurement) and Phase 3.4 (Hummingbird benchmark service with /ping, /download/{size}, /upload), added Hummingbird dependency to executable target only
-- Next recommended action: begin Phase 4 — Shortcut And App Intent Integration (RunBenchmarkIntent, automation coordination)
+- Current phase: `Phase 4` (completed)
+- Current objective: Shortcut And App Intent Integration — RunBenchmarkIntent, dependency injection, automation coordination documented, 115 unit tests passing
+- Last updated by: completed Phase 4.2 (Shortcut flow documented in README.md with node identity mapping and stabilization contract)
+- Next recommended action: begin Phase 5 — SwiftUI MVP (exit node list screen, benchmark configuration, results history, run detail)
 
 ## Deliverables
 
@@ -172,22 +172,22 @@ Exit criteria:
 
 ## Phase 4. Shortcut And App Intent Integration
 
-Phase status: `[ ] not started`
+Phase status: `[x] completed`
 
 Goal: make the app callable from Shortcuts while relying on Tailscale Shortcut actions for iOS/iPadOS exit-node switching.
 
 ### 4.1 App Intents contract
-- [ ] Define `RunBenchmarkIntent`
-- [ ] Define `SaveBenchmarkResultIntent` if useful
-- [ ] Define intent output models
-- [ ] Write unit tests for parameter validation
+- [x] Define `RunBenchmarkIntent` with exitNodeIdentifier, sampleCount, timeout parameters
+- [x] Define `SaveBenchmarkResultIntent` if useful (deferred — not needed for MVP)
+- [x] Define intent output models (IntentBenchmarkOutput AppEntity with aggregate metrics)
+- [x] Write unit tests for parameter validation (RunBenchmarkUseCase tests: node lookup, runner integration, save integration, edge cases)
 
 ### 4.2 Automation coordination
-- [ ] Define how Shortcuts passes the selected node into the app
-- [ ] Define expected wait/stabilization contract
-- [ ] Define how the app verifies or records the active node context
-- [ ] Define how imported Tailscale API node identities map to Shortcut-selected nodes
-- [ ] Document the reference Shortcut flow in `README.md`
+- [x] Document how Shortcuts passes the selected node into the app (via exitNodeIdentifier parameter)
+- [x] Document expected wait/stabilization contract (5-10s in README.md)
+- [x] Document how the app verifies or records the active node context (readme)
+- [x] Document how imported Tailscale API node identities map to Shortcut-selected nodes (using device ID as identifier)
+- [x] Document the reference Shortcut flow in `README.md`
 
 Exit criteria:
 - a Shortcut can invoke the app benchmark path predictably
