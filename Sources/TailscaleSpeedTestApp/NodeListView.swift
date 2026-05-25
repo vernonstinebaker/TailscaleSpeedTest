@@ -32,6 +32,9 @@ struct NodeListView: View {
                         }
                     }
                 }
+                .refreshable {
+                    await model.loadNodes()
+                }
             }
         }
         .navigationTitle("Exit Nodes")
@@ -39,6 +42,7 @@ struct NodeListView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Import", systemImage: "arrow.down.doc") {
                     model.importResultMessage = nil
+                    model.error = nil
                     Task { await model.importFromAPI() }
                 }
             }
@@ -53,16 +57,42 @@ struct NodeListView: View {
         .task {
             await model.loadNodes()
         }
-        .alert("Error", isPresented: .init(
-            get: { model.error != nil },
-            set: { if !$0 { model.error = nil } }
-        )) {
-            Text(model.error ?? "")
+        .overlay(alignment: .top) {
+            if let error = model.error {
+                errorBanner(error)
+            }
         }
         .overlay(alignment: .bottom) {
             if let message = model.importResultMessage {
                 importBanner(message)
             }
+        }
+        .animation(.easeInOut(duration: 0.2), value: model.error)
+        .animation(.easeInOut(duration: 0.2), value: model.importResultMessage)
+    }
+
+    private func errorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.white)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.white)
+            Spacer()
+            Button {
+                model.error = nil
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+        }
+        .padding(12)
+        .background(.red, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .onTapGesture {
+            model.error = nil
         }
     }
 

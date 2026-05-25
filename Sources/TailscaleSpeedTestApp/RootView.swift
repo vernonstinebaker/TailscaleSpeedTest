@@ -6,7 +6,6 @@ struct RootView: View {
     private let configModel: BenchmarkConfigModel
     private let historyModel: ResultsHistoryModel
     @State private var showingCredentialSettings = false
-    @State private var shouldImportAfterDismiss = false
 
     init() {
         let repo = InMemoryExitNodeRepository()
@@ -60,16 +59,13 @@ struct RootView: View {
         }
         .sheet(isPresented: $showingCredentialSettings) {
             CredentialSettingsView { settingsModel in
-                listModel.updateCredentials(
-                    tokenProvider: settingsModel.buildTokenProvider(),
-                    tailnet: settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
-                )
-                shouldImportAfterDismiss = true
-            }
-            .onDisappear {
-                guard shouldImportAfterDismiss else { return }
-                shouldImportAfterDismiss = false
-                Task { await listModel.importFromAPI() }
+                let provider = settingsModel.buildTokenProvider()
+                let tailnet = settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
+                listModel.updateCredentials(tokenProvider: provider, tailnet: tailnet)
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    await listModel.importFromAPI()
+                }
             }
         }
         .onAppear {
@@ -79,6 +75,7 @@ struct RootView: View {
                     tokenProvider: model.buildTokenProvider(),
                     tailnet: model.tailnet.isEmpty ? nil : model.tailnet
                 )
+                Task { await listModel.importFromAPI() }
             }
         }
     }
