@@ -1,0 +1,43 @@
+# Xcode and Apple build products
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+xcuserdata/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.build-xcode/
+.swiftpm/
+Package.resolved
+
+# Test and profiling artifacts
+default.profraw
+*.profraw
+*.profdata
+results/
+uitest-results.log
+
+# macOS / editor noise
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local env and scratch files
+/tmp/
+.env
+.env.local

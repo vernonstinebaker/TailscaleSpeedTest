@@ -1,0 +1,57 @@
+name: TailscaleSpeedTest
+options:
+  minimumXcodeGenVersion: 2.38.0
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  TailscaleSpeedTestCore:
+    path: .
+targets:
+  TailscaleSpeedTest:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/TailscaleSpeedTestApp
+      - path: Sources/TailscaleSpeedTestAppIntents
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
+        SWIFT_VERSION: 6.0
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    dependencies:
+      - package: TailscaleSpeedTestCore
+  TailscaleSpeedTestTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/TailscaleSpeedTestAppTests
+    dependencies:
+      - target: TailscaleSpeedTest
+      - package: TailscaleSpeedTestCore
+  TailscaleSpeedTestUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/TailscaleSpeedTestUITests
+    dependencies:
+      - target: TailscaleSpeedTest
+schemes:
+  TailscaleSpeedTest:
+    build:
+      targets:
+        TailscaleSpeedTest: all
+        TailscaleSpeedTestTests: [test]
+        TailscaleSpeedTestUITests: [test]
+    test:
+      targets:
+        - name: TailscaleSpeedTestTests
+        - name: TailscaleSpeedTestUITests

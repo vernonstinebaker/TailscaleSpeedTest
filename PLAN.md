@@ -1,0 +1,284 @@
+# PLAN.md
+
+TailscaleSpeedTest implementation plan.
+
+Status legend:
+- `[ ]` not started
+- `[~]` in progress
+- `[x]` completed
+- `[!]` blocked
+
+Working rules:
+- Keep this file current at the end of every meaningful work session.
+- When a phase changes state, update both the phase header and the specific checklist items.
+- If work is interrupted, resume from the first unchecked item in the first non-completed phase.
+
+## Snapshot
+
+- Current phase: `Phase 1` (completed)
+- Current objective: domain model and persistence foundation — all models, protocols, in-memory stores, and 55 unit tests passing
+- Last updated by: implemented Phase 1 — ExitNodeCapability, BenchmarkAggregate, Comparable conformance, repository error types, in-memory actor stores, expanded contract tests
+- Next recommended action: begin Phase 2 — Tailscale Discovery Integration (API client, DTOs, request/response mapping, token storage strategy)
+
+## Deliverables
+
+- SwiftUI iOS/iPadOS app scaffold
+- SwiftPM package for domain and service logic
+- SwiftPM benchmark-service executable for fixed external-target hosting
+- XcodeGen project definition
+- product specification with BDD scenarios
+- benchmark-host deployment documentation
+- durable agent instructions
+- incremental TDD-driven roadmap
+
+## Constraints
+
+- Do not depend on private APIs
+- Do not edit generated `.xcodeproj` files directly
+- Do not couple core benchmarking logic to SwiftUI
+- Preserve the ability to drive orchestration through Shortcuts and App Intents
+- Treat the Tailscale API as the primary exit-node discovery mechanism for this personal-use product
+- Treat fixed external-target benchmarking as the default comparison mode
+
+## Phase 0. Repository Scaffold
+
+Phase status: `[x] completed`
+
+### 0.1 Create initial repository structure
+- [x] Create top-level directory layout
+- [x] Add `Package.swift`
+- [x] Add `project.yml`
+- [x] Add `README.md`
+- [x] Add `AGENTS.md`
+- [x] Add `.gitignore`
+- [x] Add product specification document
+- [x] Add benchmark-host deployment document
+- [x] Add placeholder source and test targets
+
+### 0.2 Establish resume-safe workflow
+- [x] Define phase tracking rules in this file
+- [x] Add recovery protocol to `AGENTS.md`
+- [x] Add common development commands
+
+## Phase 1. Domain Model And Persistence Foundation
+
+Phase status: `[x] completed`
+
+Goal: create the package-level domain model and storage primitives with exhaustive unit tests.
+
+### 1.1 Exit node models
+- [x] Define `ExitNode`
+- [x] Define `ExitNodeIdentifier`
+- [x] Define `ExitNodeSource`
+- [x] Define `ExitNodeCapability` (simple struct with isExitNode, isSubnetRouter)
+- [x] Write tests for Codable round-trip
+- [x] Write tests for equality and ordering semantics
+- [x] Write tests for optional/manual metadata behavior
+
+### 1.2 Benchmark result models
+- [x] Define `BenchmarkSample`
+- [x] Define `BenchmarkAggregate`
+- [x] Define `BenchmarkRun`
+- [x] Define `BenchmarkConfiguration`
+- [x] Write tests for serialization (Codable round-trip for success/failure)
+- [x] Write tests for aggregation math (median, average, duration, failed-sample exclusion)
+- [x] Write tests for fixed external-target comparison semantics
+
+### 1.3 Persistence seam
+- [x] Define `ResultsStore` protocol (added run(id:), deleteRun(id:))
+- [x] Define `ExitNodeRepository` protocol (added node(id:), updateNode, error types)
+- [x] Implement `InMemoryExitNodeRepository` (actor, sorted by displayName)
+- [x] Implement `InMemoryResultsStore` (actor, newest-first ordering)
+- [x] Write contract tests against in-memory implementations (create, read, update, delete, duplicate detection)
+- [ ] Decide file-based persistence shape for app target (deferred to Phase 5 or later)
+
+Exit criteria:
+- all models compile
+- `swift test` passes for model and repository contract tests (55 tests, all passing)
+
+## Phase 2. Tailscale Discovery Integration
+
+Phase status: `[ ] not started`
+
+Goal: implement API-first exit-node discovery for personal use, with manual entries retained as fallback and override paths.
+
+### 2.1 Tailscale API client
+- [ ] Confirm current API request, auth, and token-lifecycle requirements from docs before implementation
+- [ ] Define secure token storage strategy for personal use
+- [ ] Define DTOs separate from domain models
+- [ ] Build request construction tests first
+- [ ] Build response mapping tests with fixture payloads
+- [ ] Implement import/refresh path
+- [ ] Implement candidate-exit-node filtering rules
+- [ ] Define fallback behavior when API metadata is incomplete or ambiguous
+
+### 2.2 Manual repository fallback
+- [ ] Define create/update/delete/list use cases for manual exit nodes
+- [ ] Add validation rules for display name, node identifier, and optional IP
+- [ ] Write tests for duplicate handling
+- [ ] Write tests for invalid entry rejection
+
+### 2.3 Merge policy
+- [ ] Decide how imported nodes and manual nodes coexist
+- [ ] Write tests for merge conflict resolution
+- [ ] Write tests for non-destructive refresh behavior
+
+Exit criteria:
+- API discovery works as the primary node source
+- manual repository fully works as a fallback and override path
+
+## Phase 3. Benchmark Engine
+
+Phase status: `[ ] not started`
+
+Goal: create a deterministic, testable benchmarking engine.
+
+### 3.1 Benchmark target abstraction
+- [ ] Define `BenchmarkTarget`
+- [ ] Define fixed external-target and dynamic external-target strategies
+- [ ] Define diagnostic node-local target strategy if retained
+- [ ] Define target-host exclusion rules when a benchmark host is also an exit node
+- [ ] Write tests for target resolution behavior
+
+### 3.2 Measurement engine
+- [ ] Define `BenchmarkRunner` protocol
+- [ ] Implement URLSession-backed runner
+- [ ] Support fixed external-target mode as the primary default
+- [ ] Support cancellation
+- [ ] Support multiple samples per run
+- [ ] Support timeout configuration
+- [ ] Write tests using stubbed URL loading
+
+### 3.3 Aggregation and quality rules
+- [ ] Add median and average calculations
+- [ ] Add sample rejection policy for obvious outliers if adopted
+- [ ] Add tests for failed sample handling
+- [ ] Add tests for partially successful runs
+
+### 3.4 Benchmark service package
+- [ ] Define benchmark-service configuration model
+- [ ] Implement `GET /ping`
+- [ ] Implement `GET /download/{size}`
+- [ ] Implement `POST /upload`
+- [ ] Add cache-busting and no-store behavior
+- [ ] Add service-level tests for endpoint semantics
+- [ ] Document deployment behind Caddy on `benchmark.example.com`
+
+Exit criteria:
+- benchmark logic can run without any Tailscale-specific dependency
+- fixed external-target comparison mode is the default path
+- benchmark-service package exists as the reference fixed-target host
+- package tests cover normal and failure paths
+
+## Phase 4. Shortcut And App Intent Integration
+
+Phase status: `[ ] not started`
+
+Goal: make the app callable from Shortcuts while relying on Tailscale Shortcut actions for iOS/iPadOS exit-node switching.
+
+### 4.1 App Intents contract
+- [ ] Define `RunBenchmarkIntent`
+- [ ] Define `SaveBenchmarkResultIntent` if useful
+- [ ] Define intent output models
+- [ ] Write unit tests for parameter validation
+
+### 4.2 Automation coordination
+- [ ] Define how Shortcuts passes the selected node into the app
+- [ ] Define expected wait/stabilization contract
+- [ ] Define how the app verifies or records the active node context
+- [ ] Define how imported Tailscale API node identities map to Shortcut-selected nodes
+- [ ] Document the reference Shortcut flow in `README.md`
+
+Exit criteria:
+- a Shortcut can invoke the app benchmark path predictably
+- the Shortcut flow can switch, wait, benchmark, and repeat using imported exit-node identities
+
+## Phase 5. SwiftUI MVP
+
+Phase status: `[ ] not started`
+
+Goal: create the first usable app shell.
+
+### 5.1 Screens
+- [ ] Exit node list screen
+- [ ] Benchmark configuration screen
+- [ ] Results history screen
+- [ ] Run detail screen
+
+### 5.2 View models
+- [ ] Add list view model tests
+- [ ] Add benchmark workflow view model tests
+- [ ] Add results history view model tests
+
+### 5.3 UX details
+- [ ] Loading and empty states
+- [ ] Error presentation
+- [ ] Accessibility labels for core controls
+
+Exit criteria:
+- manual node workflow is fully usable in-app
+
+## Phase 6. End-To-End Automation Flow
+
+Phase status: `[ ] not started`
+
+Goal: validate the real-world workflow with Tailscale Shortcut actions.
+
+### 6.1 Manual validation script
+- [ ] Document the exact Shortcut steps
+- [ ] Validate device unlock requirements
+- [ ] Validate stabilization delay assumptions
+- [ ] Validate result handoff from app to Shortcut
+
+### 6.2 Optional test harness
+- [ ] Explore UI-testable seams for App Intents
+- [ ] Automate what is practical without private Tailscale control
+
+Exit criteria:
+- one documented and repeatable end-to-end workflow works on device
+
+## Phase 7. Hardening
+
+Phase status: `[ ] not started`
+
+Goal: reduce operational and maintenance risk.
+
+### 7.1 Data durability
+- [ ] Add persistence migration tests
+- [ ] Add export format if useful
+- [ ] Add corruption recovery behavior
+
+### 7.2 Reliability
+- [ ] Add retry behavior where justified
+- [ ] Add timeout tuning
+- [ ] Add instrumentation/logging strategy
+
+### 7.3 Release readiness
+- [ ] Review privacy implications of any Tailscale API token storage
+- [ ] Add App Store/privacy documentation as needed
+- [ ] Final pass on docs and onboarding
+
+## Step-By-Step Implementation Sequence
+
+Use this order unless a later phase is explicitly required to unblock a decision:
+
+1. Implement and test domain models.
+2. Implement and test in-memory repositories.
+3. Implement Tailscale API token handling and discovery.
+4. Implement imported-node merge and manual fallback behavior.
+5. Implement benchmark configuration and result aggregation.
+6. Implement stub-driven benchmark runner with fixed external-target mode first.
+7. Implement the benchmark-service package and deployment docs.
+8. Add App Intent contract and Shortcut coordination seams.
+9. Add SwiftUI screens backed by mocked dependencies.
+10. Add real persistence.
+11. Validate device workflow with a real Shortcut.
+
+## Session Handoff Checklist
+
+Before ending a session:
+- [ ] Update the current phase status
+- [ ] Mark completed checklist items
+- [ ] Add any discovered blockers with `[!]`
+- [ ] Note the next concrete action in the Snapshot section
+- [ ] Ensure uncommitted changes are intentional

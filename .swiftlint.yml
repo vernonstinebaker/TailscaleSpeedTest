@@ -1,0 +1,6 @@
+excluded:
+  - .build
+identifier_name:
+  allowed_symbols: "_"
+  excluded:
+    - id
