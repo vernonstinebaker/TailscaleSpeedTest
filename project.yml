@@ -2,7 +2,6 @@ name: TailscaleSpeedTest
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: "5UA94R9MZH"
   configs:
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
@@ -25,7 +24,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

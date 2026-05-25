@@ -32,10 +32,10 @@ struct NodeListView: View {
                         }
                     }
                 }
-                .refreshable {
-                    await model.loadNodes()
-                }
             }
+        }
+        .refreshable {
+            await model.importFromAPI()
         }
         .navigationTitle("Exit Nodes")
         .toolbar {
