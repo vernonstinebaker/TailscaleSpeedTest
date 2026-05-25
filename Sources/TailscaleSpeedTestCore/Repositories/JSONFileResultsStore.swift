@@ -1,20 +1,27 @@
 import Foundation
+import OSLog
 
 public final actor JSONFileResultsStore: ResultsStore {
     private var runs: [UUID: BenchmarkRun] = [:]
     private let url: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let logger: Logger
 
     public init(url: URL) throws {
         self.url = url
         encoder = JSONEncoder()
         decoder = JSONDecoder()
+        logger = Logger(subsystem: "com.tailscale-speed-test", category: "json-file-results-store")
         if FileManager.default.fileExists(atPath: url.path) {
-            let data = try Data(contentsOf: url)
-            let items = try decoder.decode([BenchmarkRun].self, from: data)
-            for run in items {
-                runs[run.id] = run
+            do {
+                let data = try Data(contentsOf: url)
+                let items = try decoder.decode([BenchmarkRun].self, from: data)
+                for run in items {
+                    runs[run.id] = run
+                }
+            } catch {
+                logger.warning("Failed to decode benchmark runs from \(url.lastPathComponent): \(error.localizedDescription). Starting empty.")
             }
         }
     }

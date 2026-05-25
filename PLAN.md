@@ -15,10 +15,8 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 6` (completed)
-- Current objective: E2E Automation Flow — Shortcut steps documented, device unlock/stabilization/result-handoff validated, UI navigation tests written, 128 unit tests passing
-- Last updated by: completed Phase 6 (READ.md expanded with Creating the Shortcut, Prerequisites, Device Unlock, Result Handoff sections; NavigationUITests with tab state validation; AppViewModelTests with model tests)
-- Next recommended action: begin Phase 7 — Hardening (file-based persistence, retry, privacy review, App Store readiness)
+- Current phase: `Phase 7.1` (data durability — JSON file repositories done)
+- Current objective: Hardening — file persistence, migration tests, export, corruption recovery, reliability tuning, release readiness
 
 ## Deliverables
 
@@ -244,6 +242,9 @@ Phase status: `[ ] not started`
 Goal: reduce operational and maintenance risk.
 
 ### 7.1 Data durability
+- [x] Codable-backed `JSONFileExitNodeRepository` (load on init, flush on mutation)
+- [x] Codable-backed `JSONFileResultsStore` (load on init, flush on mutation)
+- [x] 22 persistence tests: CRUD, ordering, error cases, cross-instance load, missing file
 - [ ] Add persistence migration tests
 - [ ] Add export format if useful
 - [ ] Add corruption recovery behavior

@@ -307,3 +307,68 @@ func fileStoreStartupWithMissingFileIsEmpty() async throws {
     let runs = try await store.listRuns()
     #expect(runs.isEmpty)
 }
+
+// MARK: - Corruption Recovery Tests
+
+@Test
+func fileRepoCorruptJsonStartsEmpty() async throws {
+    let url = jsonFileURL()
+    defer { try? FileManager.default.removeItem(at: url) }
+    try "garbage not json".write(to: url, atomically: true, encoding: .utf8)
+    let repo = try JSONFileExitNodeRepository(url: url)
+    let nodes = try await repo.listNodes()
+    #expect(nodes.isEmpty)
+}
+
+@Test
+func fileStoreCorruptJsonStartsEmpty() async throws {
+    let url = jsonFileURL()
+    defer { try? FileManager.default.removeItem(at: url) }
+    try "{{{".write(to: url, atomically: true, encoding: .utf8)
+    let store = try JSONFileResultsStore(url: url)
+    let runs = try await store.listRuns()
+    #expect(runs.isEmpty)
+}
+
+@Test
+func fileRepoPartialDataStartsEmpty() async throws {
+    let url = jsonFileURL()
+    defer { try? FileManager.default.removeItem(at: url) }
+    try #"[{"id":"n1","displayName":"Partial"}]"#.write(to: url, atomically: true, encoding: .utf8)
+    let repo = try JSONFileExitNodeRepository(url: url)
+    let nodes = try await repo.listNodes()
+    #expect(nodes.isEmpty)
+}
+
+// MARK: - CSV Export Tests
+
+@Test
+func csvExportEmptyArray() {
+    let csv = BenchmarkRunCSVExporter.export(runs: [])
+    #expect(csv == "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps),Samples,Verification State\n")
+}
+
+@Test
+func csvExportSingleRun() {
+    let run = makeRun()
+    let csv = BenchmarkRunCSVExporter.export(runs: [run])
+    let lines = csv.split(separator: "\n")
+    #expect(lines.count == 2)
+    #expect(lines[0] == "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps),Samples,Verification State")
+    #expect(lines[1].hasPrefix(run.id.uuidString))
+    #expect(lines[1].contains("30.00"))
+    #expect(lines[1].contains("100.00"))
+    #expect(lines[1].contains("25.00"))
+    #expect(lines[1].contains("verified"))
+}
+
+@Test
+func csvExportMultipleRuns() {
+    let run1 = makeRun(exitNodeID: ExitNodeIdentifier(rawValue: "n1"), createdAt: Date(timeIntervalSince1970: 100))
+    let run2 = makeRun(exitNodeID: ExitNodeIdentifier(rawValue: "n2"), createdAt: Date(timeIntervalSince1970: 200))
+    let csv = BenchmarkRunCSVExporter.export(runs: [run1, run2])
+    let lines = csv.split(separator: "\n")
+    #expect(lines.count == 3)
+    #expect(lines[1].contains("n1"))
+    #expect(lines[2].contains("n2"))
+}

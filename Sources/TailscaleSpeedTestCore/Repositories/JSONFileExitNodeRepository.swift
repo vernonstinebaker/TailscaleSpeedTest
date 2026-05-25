@@ -1,20 +1,27 @@
 import Foundation
+import OSLog
 
 public final actor JSONFileExitNodeRepository: ExitNodeRepository {
     private var nodes: [ExitNodeIdentifier: ExitNode] = [:]
     private let url: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let logger: Logger
 
     public init(url: URL) throws {
         self.url = url
         encoder = JSONEncoder()
         decoder = JSONDecoder()
+        logger = Logger(subsystem: "com.tailscale-speed-test", category: "json-file-exit-node-repo")
         if FileManager.default.fileExists(atPath: url.path) {
-            let data = try Data(contentsOf: url)
-            let items = try decoder.decode([ExitNode].self, from: data)
-            for node in items {
-                nodes[node.id] = node
+            do {
+                let data = try Data(contentsOf: url)
+                let items = try decoder.decode([ExitNode].self, from: data)
+                for node in items {
+                    nodes[node.id] = node
+                }
+            } catch {
+                logger.warning("Failed to decode exit nodes from \(url.lastPathComponent): \(error.localizedDescription). Starting empty.")
             }
         }
     }
