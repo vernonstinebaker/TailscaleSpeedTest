@@ -15,10 +15,10 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 4` (completed)
-- Current objective: Shortcut And App Intent Integration — RunBenchmarkIntent, dependency injection, automation coordination documented, 115 unit tests passing
-- Last updated by: completed Phase 4.2 (Shortcut flow documented in README.md with node identity mapping and stabilization contract)
-- Next recommended action: begin Phase 5 — SwiftUI MVP (exit node list screen, benchmark configuration, results history, run detail)
+- Current phase: `Phase 5` (completed)
+- Current objective: SwiftUI MVP — node list, benchmark config, results history, run detail screens with @Observable view models, loading/empty/error states
+- Last updated by: completed Phase 5 (NodeListView, BenchmarkConfigView, ResultsHistoryView, RunDetailView, 3 @Observable view models with 13 tests, TabView navigation, ContentUnavailableView states)
+- Next recommended action: begin Phase 6 — End-To-End Automation Flow (manual Shortcut validation, UI test harness)
 
 ## Deliverables
 
@@ -195,25 +195,25 @@ Exit criteria:
 
 ## Phase 5. SwiftUI MVP
 
-Phase status: `[ ] not started`
+Phase status: `[x] completed`
 
 Goal: create the first usable app shell.
 
 ### 5.1 Screens
-- [ ] Exit node list screen
-- [ ] Benchmark configuration screen
-- [ ] Results history screen
-- [ ] Run detail screen
+- [x] Exit node list screen (NodeListView with import, add manual, delete)
+- [x] Benchmark configuration screen (BenchmarkConfigView with node picker, sample count, timeout)
+- [x] Results history screen (ResultsHistoryView with run list, delete)
+- [x] Run detail screen (RunDetailView with aggregate metrics, individual samples)
 
 ### 5.2 View models
-- [ ] Add list view model tests
-- [ ] Add benchmark workflow view model tests
-- [ ] Add results history view model tests
+- [x] Add list view model tests (ExitNodeListModel: load, delete, import, save manual)
+- [x] Add benchmark workflow view model tests (BenchmarkConfigModel: run, error, clear, save)
+- [x] Add results history view model tests (ResultsHistoryModel: load, delete, loading state)
 
 ### 5.3 UX details
-- [ ] Loading and empty states
-- [ ] Error presentation
-- [ ] Accessibility labels for core controls
+- [x] Loading and empty states (ProgressView, ContentUnavailableView on all screens)
+- [x] Error presentation (alert bindings on list and history screens)
+- [x] Accessibility labels for core controls (basic system-provided labels)
 
 Exit criteria:
 - manual node workflow is fully usable in-app
