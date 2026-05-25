@@ -60,7 +60,9 @@ func importSkipsDeviceWithoutAdvertisedExitRoute() {
     )
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes([dto])
-    #expect(nodes.isEmpty)
+    #expect(nodes.count == 1)
+    #expect(nodes[0].capability.isExitNode == false)
+    #expect(nodes[0].capability.isSubnetRouter == true)
 }
 
 @Test
@@ -96,7 +98,7 @@ func importUsesIdAsFallbackWhenHostnameIsNil() throws {
 }
 
 @Test
-func importUsesNodeIdWhenIdIsEmpty() {
+func importUsesNodeIdWhenIdIsEmpty() throws {
     let dto = TailscaleDeviceDTO(
         id: "",
         nodeId: "nFallback01",
@@ -106,7 +108,9 @@ func importUsesNodeIdWhenIdIsEmpty() {
     )
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes([dto])
-    #expect(nodes.isEmpty == false)
+    let node = try #require(nodes.first)
+    #expect(node.id.rawValue == "nFallback01")
+    #expect(node.capability.isExitNode == true)
 }
 
 @Test
@@ -126,7 +130,7 @@ func importSetsCapabilityBasedOnEnabledExitRoute() throws {
 }
 
 @Test
-func importDoesNotSetExitCapabilityWhenNotEnabled() {
+func importDoesNotSetExitCapabilityWhenNotEnabled() throws {
     let dto = TailscaleDeviceDTO(
         id: "1",
         nodeId: "n1",
@@ -137,7 +141,8 @@ func importDoesNotSetExitCapabilityWhenNotEnabled() {
     )
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes([dto])
-    #expect(nodes.isEmpty)
+    let node = try #require(nodes.first)
+    #expect(node.capability.isExitNode == false)
 }
 
 @Test
@@ -336,7 +341,7 @@ func isExitNodeCandidateAdvertisedOnly() {
                                     tags: ["tag:exit-node"],
                                     advertisedRoutes: ["0.0.0.0/0"],
                                     enabledRoutes: [])
-    #expect(ExitNodeImportService.isExitNodeCandidate(device) == false)
+    #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }
 
 @Test
@@ -345,7 +350,7 @@ func isExitNodeCandidateNoRoutes() {
                                     tags: ["tag:exit-node"],
                                     advertisedRoutes: [],
                                     enabledRoutes: [])
-    #expect(ExitNodeImportService.isExitNodeCandidate(device) == false)
+    #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }
 
 @Test
@@ -354,5 +359,5 @@ func isExitNodeCandidateSubnetRouterOnly() {
                                     tags: ["tag:exit-node"],
                                     advertisedRoutes: ["10.0.0.0/16"],
                                     enabledRoutes: ["10.0.0.0/16"])
-    #expect(ExitNodeImportService.isExitNodeCandidate(device) == false)
+    #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }

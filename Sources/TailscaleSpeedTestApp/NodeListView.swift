@@ -9,27 +9,35 @@ struct NodeListView: View {
     }
 
     var body: some View {
-        Group {
+        List {
             if model.isLoading {
-                ProgressView("Loading nodes...")
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("Loading nodes...")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else if model.nodes.isEmpty {
                 ContentUnavailableView(
                     "No Exit Nodes",
                     systemImage: "network.slash",
                     description: Text("Add a manual node or import from the Tailscale API.")
                 )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
-                List {
-                    ForEach(model.nodes) { node in
-                        NavigationLink(value: node) {
-                            NodeRow(node: node)
-                        }
+                ForEach(model.nodes) { node in
+                    NavigationLink(value: node) {
+                        NodeRow(node: node)
                     }
-                    .onDelete { indexSet in
-                        for index in indexSet {
-                            let node = model.nodes[index]
-                            Task { await model.deleteNode(id: node.id) }
-                        }
+                }
+                .onDelete { indexSet in
+                    for index in indexSet {
+                        let node = model.nodes[index]
+                        Task { await model.deleteNode(id: node.id) }
                     }
                 }
             }

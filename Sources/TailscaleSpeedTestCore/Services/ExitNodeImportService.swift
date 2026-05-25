@@ -78,11 +78,7 @@ public struct ExitNodeImportService: Sendable {
 
     public static func isExitNodeCandidate(_ device: TailscaleDeviceDTO) -> Bool {
         guard let tags = device.tags else { return false }
-        guard tags.contains(where: { $0 == "tag:exit-node" || $0.hasPrefix("tag:exit-node:") }) else {
-            return false
-        }
-        guard let enabled = device.enabledRoutes else { return false }
-        return enabled.contains("0.0.0.0/0") || enabled.contains("::/0")
+        return tags.contains(where: { $0 == "tag:exit-node" || $0.hasPrefix("tag:exit-node:") })
     }
 
     private func hasEnabledExitRoute(_ device: TailscaleDeviceDTO) -> Bool {

@@ -76,9 +76,11 @@ public class ExitNodeListModel {
                     into: repository
                 )
                 nodes = try await repository.listNodes()
-                if !nodes.isEmpty {
-                    let imported = nodes.filter { if case .imported = $0.source { true } else { false } }
+                let imported = nodes.filter { if case .imported = $0.source { true } else { false } }
+                if !imported.isEmpty {
                     importResultMessage = "Imported \(imported.count) node\(imported.count == 1 ? "" : "s")"
+                } else {
+                    importResultMessage = "No exit nodes found in tailnet"
                 }
             } catch {
                 self.error = error.localizedDescription
