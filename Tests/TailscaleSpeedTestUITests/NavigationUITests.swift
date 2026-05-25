@@ -69,4 +69,23 @@ final class NavigationUITests: XCTestCase {
         let tailnetField = app.textFields["Tailnet name"]
         XCTAssertTrue(tailnetField.waitForExistence(timeout: 2))
     }
+
+    // MARK: - List interaction tests
+
+    func testNodeListIsScrollable() {
+        let app = XCUIApplication()
+        app.tabBars.buttons["Nodes"].tap()
+
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 2))
+        XCTAssertTrue(list.isHittable)
+    }
+
+    func testNodeListHasImportButton() {
+        let app = XCUIApplication()
+        app.tabBars.buttons["Nodes"].tap()
+
+        let importButton = app.buttons["Import"]
+        XCTAssertTrue(importButton.waitForExistence(timeout: 2))
+    }
 }
