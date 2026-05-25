@@ -19,7 +19,8 @@ public struct BenchmarkAggregate: Codable, Equatable, Sendable {
         failureCount = sampleCount - successCount
 
         if let start = samples.map(\.startedAt).min(),
-           let end = samples.map(\.endedAt).max() {
+           let end = samples.map(\.endedAt).max()
+        {
             duration = end.timeIntervalSince(start)
         } else {
             duration = 0

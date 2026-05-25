@@ -111,7 +111,7 @@ func aggregateFromAllFailedSamples() {
             downloadMbps: nil,
             uploadMbps: nil,
             outcome: .failure(reason: "connection lost")
-        )
+        ),
     ]
     let agg = BenchmarkAggregate(samples: samples)
     #expect(agg.sampleCount == 2)
@@ -147,7 +147,7 @@ func aggregateDurationFromEarliestToLatest() {
             downloadMbps: 90,
             uploadMbps: 18,
             outcome: .success
-        )
+        ),
     ]
     let agg = BenchmarkAggregate(samples: samples)
     #expect(agg.duration == 20)
@@ -172,7 +172,7 @@ func aggregateMedianWithEvenCount() {
         makeSample(latency: 10, offset: 0),
         makeSample(latency: 20, offset: 1),
         makeSample(latency: 30, offset: 2),
-        makeSample(latency: 40, offset: 3)
+        makeSample(latency: 40, offset: 3),
     ]
     let agg = BenchmarkAggregate(samples: samples)
     #expect(agg.medianLatencyMs == 25)
@@ -196,7 +196,7 @@ func aggregateMedianWithOddCount() {
     let samples = [
         makeSample(latency: 10, offset: 0),
         makeSample(latency: 30, offset: 1),
-        makeSample(latency: 50, offset: 2)
+        makeSample(latency: 50, offset: 2),
     ]
     let agg = BenchmarkAggregate(samples: samples)
     #expect(agg.medianLatencyMs == 30)

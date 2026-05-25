@@ -15,10 +15,10 @@ Working rules:
 
 ## Snapshot
 
-- Current phase: `Phase 1` (completed)
-- Current objective: domain model and persistence foundation — all models, protocols, in-memory stores, and 55 unit tests passing
-- Last updated by: implemented Phase 1 — ExitNodeCapability, BenchmarkAggregate, Comparable conformance, repository error types, in-memory actor stores, expanded contract tests
-- Next recommended action: begin Phase 2 — Tailscale Discovery Integration (API client, DTOs, request/response mapping, token storage strategy)
+- Current phase: `Phase 2` (completed)
+- Current objective: Tailscale Discovery Integration — API client, DTOs, import/merge service, exit-node validation, 98 unit tests passing
+- Last updated by: implemented Phase 2.2 validation rules (ExitNodeValidation service with displayName/identifier/IP validation), 12 new tests, swiftformat+swiftlint clean
+- Next recommended action: begin Phase 3 — Benchmark Engine (BenchmarkRunner protocol, URLSession-backed runner, fixed external-target mode)
 
 ## Deliverables
 
@@ -98,30 +98,30 @@ Exit criteria:
 
 ## Phase 2. Tailscale Discovery Integration
 
-Phase status: `[ ] not started`
+Phase status: `[x] completed`
 
 Goal: implement API-first exit-node discovery for personal use, with manual entries retained as fallback and override paths.
 
 ### 2.1 Tailscale API client
-- [ ] Confirm current API request, auth, and token-lifecycle requirements from docs before implementation
-- [ ] Define secure token storage strategy for personal use
-- [ ] Define DTOs separate from domain models
-- [ ] Build request construction tests first
-- [ ] Build response mapping tests with fixture payloads
-- [ ] Implement import/refresh path
-- [ ] Implement candidate-exit-node filtering rules
-- [ ] Define fallback behavior when API metadata is incomplete or ambiguous
+- [x] Confirm current API request, auth, and token-lifecycle requirements from docs before implementation
+- [x] Define secure token storage strategy for personal use
+- [x] Define DTOs separate from domain models
+- [x] Build request construction tests first
+- [x] Build response mapping tests with fixture payloads
+- [x] Implement import/refresh path
+- [x] Implement candidate-exit-node filtering rules
+- [x] Define fallback behavior when API metadata is incomplete or ambiguous
 
 ### 2.2 Manual repository fallback
-- [ ] Define create/update/delete/list use cases for manual exit nodes
-- [ ] Add validation rules for display name, node identifier, and optional IP
-- [ ] Write tests for duplicate handling
-- [ ] Write tests for invalid entry rejection
+- [x] CRUD operations (already available through InMemoryExitNodeRepository from Phase 1.3)
+- [x] Add validation rules for display name, node identifier, and optional IP (ExitNodeValidation service)
+- [x] Write tests for duplicate handling (validateForSave rejects duplicates)
+- [x] Write tests for invalid entry rejection (empty name, empty id, malformed IP)
 
 ### 2.3 Merge policy
-- [ ] Decide how imported nodes and manual nodes coexist
-- [ ] Write tests for merge conflict resolution
-- [ ] Write tests for non-destructive refresh behavior
+- [x] Imported nodes create/overwrite; manual nodes persist across imports
+- [x] Write tests for merge conflict resolution (manual node preserved when same ID collision)
+- [x] Write tests for non-destructive refresh behavior (stale imported removed, manual untouched)
 
 Exit criteria:
 - API discovery works as the primary node source

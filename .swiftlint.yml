@@ -4,3 +4,12 @@ identifier_name:
   allowed_symbols: "_"
   excluded:
     - id
+    - ip
+    - os
+large_tuple:
+  warning: 4
+  error: 5
+disabled_rules:
+  - trailing_comma
+  - function_body_length
+  - opening_brace

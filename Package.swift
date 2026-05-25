@@ -5,7 +5,7 @@ let package = Package(
     name: "TailscaleSpeedTest",
     platforms: [
         .iOS(.v18),
-        .macOS(.v15)
+        .macOS(.v15),
     ],
     products: [
         .library(
@@ -15,7 +15,7 @@ let package = Package(
         .executable(
             name: "TailscaleSpeedTestBenchmarkService",
             targets: ["TailscaleSpeedTestBenchmarkService"]
-        )
+        ),
     ],
     targets: [
         .target(
@@ -27,6 +27,6 @@ let package = Package(
         .testTarget(
             name: "TailscaleSpeedTestCoreTests",
             dependencies: ["TailscaleSpeedTestCore"]
-        )
+        ),
     ]
 )

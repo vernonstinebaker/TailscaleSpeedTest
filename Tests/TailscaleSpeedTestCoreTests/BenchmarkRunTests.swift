@@ -47,7 +47,8 @@ func benchmarkRunAggregateComputedFromSamples() {
         outcome: .success
     )
     let config = BenchmarkConfiguration(
-        targetStrategy: .fixed(identifier: "t1"), sampleCount: 1, timeoutInterval: 30)
+        targetStrategy: .fixed(identifier: "t1"), sampleCount: 1, timeoutInterval: 30
+    )
     let run = BenchmarkRun(
         exitNodeID: ExitNodeIdentifier(rawValue: "n1"),
         configuration: config,
@@ -73,7 +74,8 @@ func benchmarkRunVerificationStateEquality() {
 func benchmarkRunUniqueId() {
     let startedAt = Date(timeIntervalSince1970: 1_717_171_700)
     let config = BenchmarkConfiguration(
-        targetStrategy: .fixed(identifier: "t1"), sampleCount: 1, timeoutInterval: 30)
+        targetStrategy: .fixed(identifier: "t1"), sampleCount: 1, timeoutInterval: 30
+    )
     let run1 = BenchmarkRun(
         exitNodeID: ExitNodeIdentifier(rawValue: "n1"),
         configuration: config,
@@ -94,7 +96,8 @@ func benchmarkRunUniqueId() {
 @Test
 func benchmarkConfigurationFixedTargetStrategy() {
     let config = BenchmarkConfiguration(
-        targetStrategy: .fixed(identifier: "benchmark.example.com"), sampleCount: 3, timeoutInterval: 30)
+        targetStrategy: .fixed(identifier: "benchmark.example.com"), sampleCount: 3, timeoutInterval: 30
+    )
     if case let .fixed(id) = config.targetStrategy {
         #expect(id == "benchmark.example.com")
     } else {

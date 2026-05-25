@@ -66,11 +66,11 @@ func exitNodeInequalityByDifferentId() {
 func exitNodeOrderingByDisplayName() {
     let now = Date(timeIntervalSince1970: 1_717_171_717)
     let nodeA = ExitNode(id: ExitNodeIdentifier(rawValue: "3"), displayName: "Charlie",
-                          source: .manual, createdAt: now, updatedAt: now)
+                         source: .manual, createdAt: now, updatedAt: now)
     let nodeB = ExitNode(id: ExitNodeIdentifier(rawValue: "1"), displayName: "Alpha",
-                          source: .manual, createdAt: now, updatedAt: now)
+                         source: .manual, createdAt: now, updatedAt: now)
     let nodeC = ExitNode(id: ExitNodeIdentifier(rawValue: "2"), displayName: "Bravo",
-                          source: .manual, createdAt: now, updatedAt: now)
+                         source: .manual, createdAt: now, updatedAt: now)
     let sorted = [nodeA, nodeB, nodeC].sorted()
     #expect(sorted.map(\.displayName) == ["Alpha", "Bravo", "Charlie"])
 }
