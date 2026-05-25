@@ -50,15 +50,6 @@ public class ExitNodeListModel {
         isLoading = false
     }
 
-    public func deleteNode(id: ExitNodeIdentifier) async {
-        do {
-            try await repository.deleteNode(id: id)
-            nodes.removeAll { $0.id == id }
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-
     public func importFromAPI() async {
         guard let importService, let apiClient else {
             error = "Tailscale API not configured"
@@ -76,9 +67,8 @@ public class ExitNodeListModel {
                     into: repository
                 )
                 nodes = try await repository.listNodes()
-                let imported = nodes.filter { if case .imported = $0.source { true } else { false } }
-                if !imported.isEmpty {
-                    importResultMessage = "Imported \(imported.count) device\(imported.count == 1 ? "" : "s")"
+                if !nodes.isEmpty {
+                    importResultMessage = "Imported \(nodes.count) device\(nodes.count == 1 ? "" : "s")"
                 } else {
                     importResultMessage = "No devices found in tailnet"
                 }
@@ -108,24 +98,4 @@ public class ExitNodeListModel {
         isLoading = false
     }
 
-    public func saveManualNode(
-        id: ExitNodeIdentifier,
-        displayName: String,
-        tailscaleIP: String?
-    ) async {
-        let node = ExitNode(
-            id: id,
-            displayName: displayName,
-            tailscaleIP: tailscaleIP,
-            source: .manual,
-            createdAt: Date(),
-            updatedAt: Date()
-        )
-        do {
-            try await repository.saveNode(node)
-            nodes = try await repository.listNodes()
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
 }

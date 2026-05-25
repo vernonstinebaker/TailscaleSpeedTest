@@ -52,23 +52,14 @@ public struct ExitNodeImportService: Sendable {
         into repository: ExitNodeRepository
     ) async throws {
         let imported = mapDTOsToExitNodes(dtos, routes: routes)
-        let importedIDs = Set(imported.map(\.id))
 
         let existing = try await repository.listNodes()
         for node in existing {
-            if node.source == .imported(provider: "tailscale"), !importedIDs.contains(node.id) {
-                try await repository.deleteNode(id: node.id)
-            }
+            try await repository.deleteNode(id: node.id)
         }
 
         for node in imported {
-            if let existing = try await repository.node(id: node.id) {
-                if existing.source != .manual {
-                    try await repository.updateNode(node)
-                }
-            } else {
-                try await repository.saveNode(node)
-            }
+            try await repository.saveNode(node)
         }
     }
 

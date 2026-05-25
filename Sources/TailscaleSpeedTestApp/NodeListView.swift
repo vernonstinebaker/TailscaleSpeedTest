@@ -24,7 +24,7 @@ struct NodeListView: View {
                 ContentUnavailableView(
                     "No Exit Nodes",
                     systemImage: "network.slash",
-                    description: Text("Add a manual node or import from the Tailscale API.")
+                    description: Text("Import from the Tailscale API to see your devices.")
                 )
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -32,12 +32,6 @@ struct NodeListView: View {
                 ForEach(model.nodes) { node in
                     NavigationLink(value: node) {
                         NodeRow(node: node)
-                    }
-                }
-                .onDelete { indexSet in
-                    for index in indexSet {
-                        let node = model.nodes[index]
-                        Task { await model.deleteNode(id: node.id) }
                     }
                 }
             }
@@ -54,13 +48,7 @@ struct NodeListView: View {
                     Task { await model.importFromAPI() }
                 }
             }
-            ToolbarItem(placement: .status) {
-                Menu("Add", systemImage: "plus") {
-                    NavigationLink("Manual Node") {
-                        AddManualNodeView(model: model)
-                    }
-                }
-            }
+
         }
         .task {
             await model.loadNodes()
@@ -149,7 +137,6 @@ private struct NodeRow: View {
                 }
             }
             HStack {
-                sourceLabel(node.source)
                 if node.capability.isExitNode {
                     Label("Exit", systemImage: "arrow.up.right.circle")
                         .font(.caption)
@@ -165,47 +152,4 @@ private struct NodeRow: View {
         .padding(.vertical, 4)
     }
 
-    @ViewBuilder
-    private func sourceLabel(_ source: ExitNodeSource) -> some View {
-        switch source {
-        case .manual:
-            Label("Manual", systemImage: "person")
-                .font(.caption)
-                .foregroundStyle(.orange)
-        case let .imported(provider):
-            Label("API (\(provider))", systemImage: "cloud")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-private struct AddManualNodeView: View {
-    let model: ExitNodeListModel
-    @State private var displayName = ""
-    @State private var identifier = ""
-    @State private var tailscaleIP = ""
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Form {
-            TextField("Display Name", text: $displayName)
-            TextField("Identifier", text: $identifier)
-            TextField("Tailscale IP (optional)", text: $tailscaleIP)
-            Button("Save") {
-                let id = ExitNodeIdentifier(rawValue: identifier)
-                let ip = tailscaleIP.isEmpty ? nil : tailscaleIP
-                Task {
-                    await model.saveManualNode(
-                        id: id,
-                        displayName: displayName,
-                        tailscaleIP: ip
-                    )
-                    dismiss()
-                }
-            }
-            .disabled(displayName.isEmpty || identifier.isEmpty)
-        }
-        .navigationTitle("Add Manual Node")
-    }
 }

@@ -114,10 +114,7 @@ private struct NodeDetailView: View {
 
     @ViewBuilder
     private func sourceRow(_ source: ExitNodeSource) -> some View {
-        switch source {
-        case .manual:
-            row("Source", "Manual")
-        case let .imported(provider):
+        if case let .imported(provider) = source {
             row("Source", "Imported (\(provider))")
         }
     }

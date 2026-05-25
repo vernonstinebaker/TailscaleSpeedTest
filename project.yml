@@ -25,6 +25,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: false
+        INFOPLIST_KEY_UIRequiresFullScreen: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

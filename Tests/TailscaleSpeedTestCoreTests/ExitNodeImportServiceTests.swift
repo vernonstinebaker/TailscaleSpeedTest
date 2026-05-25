@@ -164,12 +164,12 @@ func importMarksSubnetRouterCapability() throws {
 }
 
 @Test
-func importAndMergeWithExistingRepository() async throws {
+func importAndMergeClearsExistingAndImportsNew() async throws {
     let repo = InMemoryExitNodeRepository()
     let existingNode = ExitNode(
         id: ExitNodeIdentifier(rawValue: "nExisting"),
-        displayName: "My Manual Node",
-        source: .manual,
+        displayName: "Old Node",
+        source: .imported(provider: "tailscale"),
         createdAt: Date(timeIntervalSince1970: 100),
         updatedAt: Date(timeIntervalSince1970: 100)
     )
@@ -183,14 +183,9 @@ func importAndMergeWithExistingRepository() async throws {
     try await service.importAndMerge(dtos, routes: [:], into: repo)
 
     let allNodes = try await repo.listNodes()
-    #expect(allNodes.count == 2)
-
-    let manualNode = try await repo.node(id: ExitNodeIdentifier(rawValue: "nExisting"))
-    #expect(manualNode?.displayName == "My Manual Node")
-    #expect(manualNode?.source == .manual)
-
-    let importedNode = try await repo.node(id: ExitNodeIdentifier(rawValue: "nImported01"))
-    #expect(importedNode?.source == .imported(provider: "tailscale"))
+    #expect(allNodes.count == 1)
+    #expect(allNodes.first?.id.rawValue == "nImported01")
+    #expect(allNodes.first?.source == .imported(provider: "tailscale"))
 }
 
 @Test
@@ -217,29 +212,6 @@ func importReplacesPreviouslyImportedNodeWithSameId() async throws {
 }
 
 @Test
-func importDoesNotOverwriteManualNodeWithSameId() async throws {
-    let repo = InMemoryExitNodeRepository()
-    let manual = ExitNode(
-        id: ExitNodeIdentifier(rawValue: "nImported01"),
-        displayName: "My Manual Override",
-        source: .manual,
-        createdAt: Date(timeIntervalSince1970: 100),
-        updatedAt: Date(timeIntervalSince1970: 100)
-    )
-    try await repo.saveNode(manual)
-
-    let dtos = [
-        TailscaleDeviceDTO(id: "1", nodeId: "nImported01", hostname: "auto-name",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
-    ]
-    let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, routes: [:], into: repo)
-    let node = try await repo.node(id: ExitNodeIdentifier(rawValue: "nImported01"))
-    #expect(node?.displayName == "My Manual Override")
-    #expect(node?.source == .manual)
-}
-
-@Test
 func importRemovesStaleImportedNodes() async throws {
     let repo = InMemoryExitNodeRepository()
     let stale = ExitNode(
@@ -256,34 +228,6 @@ func importRemovesStaleImportedNodes() async throws {
     try await service.importAndMerge(dtos, routes: [:], into: repo)
     let node = try await repo.node(id: ExitNodeIdentifier(rawValue: "nStale"))
     #expect(node == nil)
-}
-
-@Test
-func importPreservesManualNodesWhenRemovingStaleImported() async throws {
-    let repo = InMemoryExitNodeRepository()
-    let manual = ExitNode(
-        id: ExitNodeIdentifier(rawValue: "nManual"),
-        displayName: "Keep Me",
-        source: .manual,
-        createdAt: Date(timeIntervalSince1970: 100),
-        updatedAt: Date(timeIntervalSince1970: 100)
-    )
-    try await repo.saveNode(manual)
-    let stale = ExitNode(
-        id: ExitNodeIdentifier(rawValue: "nStale"),
-        displayName: "Remove Me",
-        source: .imported(provider: "tailscale"),
-        createdAt: Date(timeIntervalSince1970: 100),
-        updatedAt: Date(timeIntervalSince1970: 100)
-    )
-    try await repo.saveNode(stale)
-
-    let dtos: [TailscaleDeviceDTO] = []
-    let service = ExitNodeImportService()
-    try await service.importAndMerge(dtos, routes: [:], into: repo)
-    let nodes = try await repo.listNodes()
-    #expect(nodes.count == 1)
-    #expect(nodes.first?.id.rawValue == "nManual")
 }
 
 @Test
