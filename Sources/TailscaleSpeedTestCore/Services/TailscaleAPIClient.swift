@@ -106,8 +106,7 @@ public final class URLSessionTailscaleAPIClient: TailscaleAPIClient {
 
         switch httpResponse.statusCode {
         case 200:
-            let decoded = try JSONDecoder().decode(DeviceRoutesResponse.self, from: data)
-            return decoded
+            return try JSONDecoder().decode(DeviceRoutesResponse.self, from: data)
         case 401:
             throw TailscaleAPIError.unauthorized
         default:

@@ -20,17 +20,12 @@ targets:
     sources:
       - path: Sources/TailscaleSpeedTestApp
       - path: Sources/TailscaleSpeedTestAppIntents
-    resources:
-      - Sources/TailscaleSpeedTestApp/Info.plist
-    info:
-      path: Sources/TailscaleSpeedTestApp/Info.plist
-      properties:
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
         DEVELOPMENT_TEAM: YOUR_TEAM_ID
+        INFOPLIST_FILE: Sources/TailscaleSpeedTestApp/Info.plist
+        GENERATE_INFOPLIST_FILE: false
     dependencies:
       - package: TailscaleSpeedTestCore
   TailscaleSpeedTestTests:

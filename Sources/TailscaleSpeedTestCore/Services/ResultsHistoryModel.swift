@@ -39,7 +39,7 @@ public class ResultsHistoryModel {
         let allRuns = batches.flatMap(\.runs)
         let runsByNode = Dictionary(grouping: allRuns, by: \.exitNodeID)
 
-        let combinedRuns = runsByNode.map { (_, runs) in
+        let combinedRuns = runsByNode.map { _, runs in
             BenchmarkRun(
                 exitNodeID: runs[0].exitNodeID,
                 configuration: runs[0].configuration,

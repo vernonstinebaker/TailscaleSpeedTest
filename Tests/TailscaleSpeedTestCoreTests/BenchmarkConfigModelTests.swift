@@ -53,7 +53,7 @@ func configModelRunsBatchBenchmarkAndSavesResult() async throws {
 
 @MainActor
 @Test
-func configModelExcludesVx1FromBatch() async throws {
+func configModelExcludesVx1FromBatch() async {
     let exit-node-1 = ExitNode(
         id: ExitNodeIdentifier(rawValue: "n-exit-node-1"),
         displayName: "exit-node-1",

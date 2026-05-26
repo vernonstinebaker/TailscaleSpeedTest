@@ -4,7 +4,9 @@ import Testing
 
 struct StubTokenProvider: TailscaleTokenProvider {
     let token: String
-    func accessToken() async throws -> String { token }
+    func accessToken() async throws -> String {
+        token
+    }
 }
 
 @MainActor
@@ -53,7 +55,7 @@ func listModelImportFromAPIWithoutServiceSetsError() async {
 
 @MainActor
 @Test
-func listModelImportPopulatesNodes() async throws {
+func listModelImportPopulatesNodes() async {
     let repo = InMemoryExitNodeRepository()
     let devices = [
         TailscaleDeviceDTO(

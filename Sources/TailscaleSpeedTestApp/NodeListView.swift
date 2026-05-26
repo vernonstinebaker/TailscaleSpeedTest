@@ -48,7 +48,6 @@ struct NodeListView: View {
                     Task { await model.importFromAPI() }
                 }
             }
-
         }
         .overlay(alignment: .top) {
             if let error = model.error {
@@ -148,5 +147,4 @@ private struct NodeRow: View {
         }
         .padding(.vertical, 4)
     }
-
 }

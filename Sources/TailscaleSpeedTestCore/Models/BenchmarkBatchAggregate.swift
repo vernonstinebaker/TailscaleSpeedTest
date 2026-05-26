@@ -20,7 +20,7 @@ public struct BenchmarkBatchAggregate: Sendable {
     public let createdAt: Date
 
     public init(batch: BenchmarkBatch) {
-        self.nodeStats = batch.runs.map { run in
+        nodeStats = batch.runs.map { run in
             let agg = run.aggregate
             let dlValues = run.samples.compactMap(\.downloadMbps)
             let latValues = run.samples.compactMap(\.latencyMilliseconds)
@@ -47,9 +47,9 @@ public struct BenchmarkBatchAggregate: Sendable {
                 successCount: agg.successCount
             )
         }
-        self.totalRuns = batch.runs.count
-        self.testServer = batch.testServer
-        self.createdAt = batch.createdAt
+        totalRuns = batch.runs.count
+        testServer = batch.testServer
+        createdAt = batch.createdAt
     }
 
     public var stabilityRankings: [NodeStats] {

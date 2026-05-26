@@ -137,7 +137,6 @@ private struct BatchDetailView: View {
                     }
                 }
             }
-
         }
         .navigationTitle("Benchmark Run")
         .toolbar {

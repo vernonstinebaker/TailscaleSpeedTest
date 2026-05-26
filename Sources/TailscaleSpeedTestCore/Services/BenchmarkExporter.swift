@@ -8,10 +8,10 @@ public struct BenchmarkExporter: Sendable {
         for run in batch.runs {
             let agg = run.aggregate
             let name = batch.displayName(for: run.exitNodeID)
-            let dl = agg.averageDownloadMbps.map { String(format: "%.2f", $0) } ?? ""
-            let ul = agg.averageUploadMbps.map { String(format: "%.2f", $0) } ?? ""
+            let download = agg.averageDownloadMbps.map { String(format: "%.2f", $0) } ?? ""
+            let upload = agg.averageUploadMbps.map { String(format: "%.2f", $0) } ?? ""
             let ping = agg.averageLatencyMs.map { String(format: "%.2f", $0) } ?? ""
-            lines.append("\(name),\(dl),\(ul),\(ping),\(batch.testServer),\(batch.createdAt)")
+            lines.append("\(name),\(download),\(upload),\(ping),\(batch.testServer),\(batch.createdAt)")
         }
         return lines.joined(separator: "\n").data(using: .utf8) ?? Data()
     }
@@ -21,7 +21,12 @@ public struct BenchmarkExporter: Sendable {
         for stats in aggregate.nodeStats {
             let name = stats.nodeID.rawValue
             let range = "\(Int(stats.minDownloadMbps))–\(Int(stats.maxDownloadMbps))"
-            lines.append("\(name),\(String(format: "%.1f", stats.averageDownloadMbps)),\(range),\(String(format: "%.0f", stats.downloadCV)),\(String(format: "%.1f", stats.averageUploadMbps)),\(String(format: "%.0f", stats.averageLatencyMs)),\(String(format: "%.0f", stats.latencyCV))")
+            let avgDownload = String(format: "%.1f", stats.averageDownloadMbps)
+            let downloadCV = String(format: "%.0f", stats.downloadCV)
+            let avgUpload = String(format: "%.1f", stats.averageUploadMbps)
+            let avgPing = String(format: "%.0f", stats.averageLatencyMs)
+            let pingCV = String(format: "%.0f", stats.latencyCV)
+            lines.append("\(name),\(avgDownload),\(range),\(downloadCV),\(avgUpload),\(avgPing),\(pingCV)")
         }
         return lines.joined(separator: "\n").data(using: .utf8) ?? Data()
     }

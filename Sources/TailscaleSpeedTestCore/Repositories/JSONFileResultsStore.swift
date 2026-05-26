@@ -12,7 +12,7 @@ public final actor JSONFileResultsStore: ResultsStore {
 
     public init(url: URL) throws {
         self.url = url
-        self.batchURL = url.deletingLastPathComponent().appendingPathComponent("benchmark-batches.json")
+        batchURL = url.deletingLastPathComponent().appendingPathComponent("benchmark-batches.json")
         encoder = JSONEncoder()
         decoder = JSONDecoder()
         logger = Logger(subsystem: "com.tailscale-speed-test", category: "json-file-results-store")
