@@ -6,12 +6,17 @@ struct BenchmarkConfigView: View {
     @State private var availableNodes: [ExitNode] = []
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
+    @State private var showingOptions = false
 
     private let listModel: ExitNodeListModel
+    private let runner: BenchmarkRunner
+    private let store: ResultsStore
 
-    init(model: BenchmarkConfigModel, listModel: ExitNodeListModel) {
+    init(model: BenchmarkConfigModel, listModel: ExitNodeListModel, runner: BenchmarkRunner, store: ResultsStore) {
         _model = State(initialValue: model)
         self.listModel = listModel
+        self.runner = runner
+        self.store = store
     }
 
     var body: some View {
@@ -28,8 +33,16 @@ struct BenchmarkConfigView: View {
                     }
                 }
 
+                Section {
+                    Button("Benchmark All Exit Nodes") {
+                        showingOptions = true
+                    }
+                    .disabled(availableNodes.isEmpty)
+                    .frame(maxWidth: .infinity)
+                }
+
                 if let batch = model.currentBatch {
-                    Section("Results") {
+                    Section("Previous Results") {
                         SortableBatchComparisonTable(batch: batch)
                     }
                 }
@@ -39,14 +52,6 @@ struct BenchmarkConfigView: View {
                         Text(error)
                             .foregroundStyle(.red)
                     }
-                }
-
-                Section {
-                    Button("Benchmark All Exit Nodes") {
-                        Task { await model.runBatch(nodes: availableNodes) }
-                    }
-                    .disabled(model.isRunning || availableNodes.isEmpty)
-                    .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle("Benchmark")
@@ -65,18 +70,14 @@ struct BenchmarkConfigView: View {
                 await listModel.loadNodes()
                 availableNodes = listModel.nodes
             }
-            .overlay {
-                if model.isRunning {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .scaleEffect(1.2)
-                        Text("Benchmarking all exit nodes...")
-                            .font(.headline)
-                    }
-                    .padding(32)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+            .sheet(isPresented: $showingOptions) {
+                BatchBenchmarkOptionsSheet(
+                    nodes: availableNodes,
+                    runner: runner,
+                    store: store,
+                    sampleCount: model.sampleCount,
+                    timeout: model.timeout
+                )
             }
             .overlay {
                 if showingShareSheet {
@@ -93,103 +94,68 @@ struct BenchmarkConfigView: View {
     }
 }
 
-enum SortColumn: String, CaseIterable {
-    case node, download, upload, ping
-}
-
-enum SortDirection {
-    case ascending, descending
-
-    mutating func toggle() {
-        self = (self == .ascending) ? .descending : .ascending
-    }
-}
-
-struct SortableBatchComparisonTable: View {
-    let batch: BenchmarkBatch
-    @State private var sortColumn: SortColumn = .node
-    @State private var sortDirection: SortDirection = .ascending
-
-    private var sortedRuns: [BenchmarkRun] {
-        let runs = batch.runs
-        return runs.sorted {
-            let comparison: Bool
-            switch sortColumn {
-            case .node:
-                comparison = batch.displayName(for: $0.exitNodeID) < batch.displayName(for: $1.exitNodeID)
-            case .download:
-                comparison = ($0.aggregate.averageDownloadMbps ?? 0) < ($1.aggregate.averageDownloadMbps ?? 0)
-            case .upload:
-                comparison = ($0.aggregate.averageUploadMbps ?? 0) < ($1.aggregate.averageUploadMbps ?? 0)
-            case .ping:
-                comparison = ($0.aggregate.averageLatencyMs ?? 0) < ($1.aggregate.averageLatencyMs ?? 0)
-            }
-            return sortDirection == .ascending ? comparison : !comparison
-        }
-    }
+private struct BatchBenchmarkOptionsSheet: View {
+    let nodes: [ExitNode]
+    let runner: BenchmarkRunner
+    let store: ResultsStore
+    let sampleCount: Int
+    let timeout: TimeInterval
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(batch.createdAt, style: .date)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        NavigationStack {
+            List {
+                Section("How do you want to switch exit nodes?") {
+                    NavigationLink {
+                        GuidedBatchBenchmarkView(
+                            nodes: nodes,
+                            runner: runner,
+                            store: store,
+                            sampleCount: sampleCount,
+                            timeout: timeout
+                        )
+                    } label: {
+                        Label("Switch Manually", systemImage: "hand.tap")
+                    }
 
-            Text("Test Server: \(batch.testServer)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                GridRow {
-                    sortableHeader("Node", column: .node)
-                    sortableHeader("↓ Mbps", column: .download)
-                    sortableHeader("↑ Mbps", column: .upload)
-                    sortableHeader("Ping", column: .ping)
+                    Button {
+                        openShortcuts()
+                    } label: {
+                        Label("Use Shortcuts", systemImage: "wand.and.stars")
+                    }
                 }
-                .foregroundStyle(.secondary)
 
-                Divider()
-
-                ForEach(sortedRuns, id: \.exitNodeID) { run in
-                    let agg = run.aggregate
-                    GridRow {
-                        Text(batch.displayName(for: run.exitNodeID))
-                            .font(.system(.body, design: .monospaced))
-                        Text(formatMbps(agg.averageDownloadMbps))
-                        Text(formatMbps(agg.averageUploadMbps))
-                        Text(formatMs(agg.averageLatencyMs))
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("About Shortcuts")
+                            .font(.headline)
+                        Text(
+                            "Tailscale provides a Shortcuts action that can switch your active exit node. " +
+                                "Create a Shortcut that loops through your exit nodes, switches each one, then runs this app's benchmark action."
+                        )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("The manual option lets you switch exit nodes yourself in the Tailscale app, one at a time.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+            .navigationTitle("Benchmark Options")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") {
+                        dismiss()
                     }
                 }
             }
         }
     }
 
-    private func sortableHeader(_ title: String, column: SortColumn) -> some View {
-        Button {
-            if sortColumn == column {
-                sortDirection.toggle()
-            } else {
-                sortColumn = column
-                sortDirection = .ascending
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(title).font(.caption).bold()
-                if sortColumn == column {
-                    Image(systemName: sortDirection == .ascending ? "chevron.up" : "chevron.down")
-                        .font(.caption2)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func formatMbps(_ value: Double?) -> String {
-        guard let value else { return "—" }
-        return String(format: "%.2f", value)
-    }
-
-    private func formatMs(_ value: Double?) -> String {
-        guard let value else { return "—" }
-        return String(format: "%.2f", value)
+    private func openShortcuts() {
+        guard let url = URL(string: "shortcuts://") else { return }
+        UIApplication.shared.open(url)
     }
 }

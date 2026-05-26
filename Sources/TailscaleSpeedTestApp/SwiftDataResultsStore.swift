@@ -2,7 +2,6 @@ import Foundation
 import SwiftData
 import TailscaleSpeedTestCore
 
-@MainActor
 public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
     private let container: ModelContainer
 

@@ -19,9 +19,17 @@ public struct IntentDependencies: Sendable {
 }
 
 public extension IntentDependencies {
-    nonisolated(unsafe) static var current = IntentDependencies(
-        repository: InMemoryExitNodeRepository(),
-        runner: URLSessionBenchmarkRunner(),
-        store: InMemoryResultsStore()
-    )
+    nonisolated(unsafe) static var current: IntentDependencies = {
+        let store: ResultsStore
+        do {
+            store = try SwiftDataResultsStore()
+        } catch {
+            store = InMemoryResultsStore()
+        }
+        return IntentDependencies(
+            repository: InMemoryExitNodeRepository(),
+            runner: URLSessionBenchmarkRunner(),
+            store: store
+        )
+    }()
 }

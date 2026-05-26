@@ -51,7 +51,7 @@ struct RootView: View {
                 Label("Nodes", systemImage: "network")
             }
 
-            BenchmarkConfigView(model: configModel, listModel: listModel)
+            BenchmarkConfigView(model: configModel, listModel: listModel, runner: runner, store: store)
                 .tabItem {
                     Label("Benchmark", systemImage: "speedometer")
                 }
