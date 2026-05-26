@@ -30,9 +30,7 @@ struct NodeListView: View {
                 .listRowSeparator(.hidden)
             } else {
                 ForEach(model.nodes) { node in
-                    NavigationLink(value: node) {
-                        NodeRow(node: node)
-                    }
+                    NodeRow(node: node)
                 }
             }
         }
@@ -40,15 +38,6 @@ struct NodeListView: View {
             await model.importFromAPI()
         }
         .navigationTitle("Exit Nodes")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Import", systemImage: "arrow.down.doc") {
-                    model.importResultMessage = nil
-                    model.error = nil
-                    Task { await model.importFromAPI() }
-                }
-            }
-        }
         .overlay(alignment: .top) {
             if let error = model.error {
                 errorBanner(error)

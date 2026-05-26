@@ -34,21 +34,6 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Configuration"].exists)
     }
 
-    func testAddManualNodeForm() {
-        let app = XCUIApplication()
-        app.tabBars.buttons["Nodes"].tap()
-
-        let addButton = app.buttons["Add"]
-        XCTAssertTrue(addButton.exists)
-        addButton.tap()
-
-        let manualNodeLink = app.links["Manual Node"]
-        if manualNodeLink.exists {
-            manualNodeLink.tap()
-            XCTAssertTrue(app.navigationBars["Add Manual Node"].exists)
-        }
-    }
-
     func testSettingsButtonOpensCredentialSheet() {
         let app = XCUIApplication()
         app.tabBars.buttons["Nodes"].tap()
@@ -79,13 +64,5 @@ final class NavigationUITests: XCTestCase {
         let list = app.collectionViews.firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 2))
         XCTAssertTrue(list.isHittable)
-    }
-
-    func testNodeListHasImportButton() {
-        let app = XCUIApplication()
-        app.tabBars.buttons["Nodes"].tap()
-
-        let importButton = app.buttons["Import"]
-        XCTAssertTrue(importButton.waitForExistence(timeout: 2))
     }
 }

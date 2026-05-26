@@ -26,9 +26,6 @@ struct RootView: View {
         TabView {
             NavigationStack {
                 NodeListView(model: listModel)
-                    .navigationDestination(for: ExitNode.self) { node in
-                        NodeDetailView(node: node)
-                    }
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             Button("Settings", systemImage: "gearshape") {
@@ -74,44 +71,6 @@ struct RootView: View {
                 )
                 Task { await listModel.importFromAPI() }
             }
-        }
-    }
-}
-
-private struct NodeDetailView: View {
-    let node: ExitNode
-
-    var body: some View {
-        List {
-            Section("Info") {
-                row("Name", node.displayName)
-                row("Identifier", node.id.rawValue)
-                if let ip = node.tailscaleIP {
-                    row("Tailscale IP", ip)
-                }
-                sourceRow(node.source)
-            }
-            Section("Capabilities") {
-                row("Exit Node", node.capability.isExitNode ? "Yes" : "No")
-                row("Subnet Router", node.capability.isSubnetRouter ? "Yes" : "No")
-            }
-        }
-        .navigationTitle(node.displayName)
-    }
-
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-            Spacer()
-            Text(value)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private func sourceRow(_ source: ExitNodeSource) -> some View {
-        if case let .imported(provider) = source {
-            row("Source", "Imported (\(provider))")
         }
     }
 }
