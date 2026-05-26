@@ -5,6 +5,8 @@ struct RootView: View {
     private let listModel: ExitNodeListModel
     private let configModel: BenchmarkConfigModel
     private let historyModel: ResultsHistoryModel
+    private let runner: BenchmarkRunner
+    private let store: ResultsStore
     @State private var showingCredentialSettings = false
 
     init() {
@@ -13,6 +15,8 @@ struct RootView: View {
         let runner = URLSessionBenchmarkRunner()
         let importService = ExitNodeImportService()
 
+        self.store = store
+        self.runner = runner
         listModel = ExitNodeListModel(
             repository: repo,
             importService: importService,
@@ -25,7 +29,10 @@ struct RootView: View {
     var body: some View {
         TabView {
             NavigationStack {
-                NodeListView(model: listModel)
+                NodeListView(model: listModel, runner: runner, store: store)
+                    .navigationDestination(for: ExitNode.self) { node in
+                        SingleNodeBenchmarkView(node: node, runner: runner, store: store)
+                    }
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             Button("Settings", systemImage: "gearshape") {

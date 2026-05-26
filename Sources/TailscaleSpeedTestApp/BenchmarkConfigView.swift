@@ -51,7 +51,7 @@ struct BenchmarkConfigView: View {
                 }
 
                 Section {
-                    Button("Run All Exit Nodes") {
+                    Button("Benchmark All Exit Nodes") {
                         Task { await model.runBatch(nodes: availableNodes) }
                     }
                     .disabled(model.isRunning || availableNodes.isEmpty)
@@ -81,8 +81,8 @@ struct BenchmarkConfigView: View {
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
-        shareItems = [url]
+        let csv = BenchmarkExporter().exportBatchCSV(batch)
+        shareItems = [csv]
         showingShareSheet = true
     }
 }

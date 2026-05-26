@@ -26,7 +26,12 @@ struct ResultsHistoryView: View {
                     List {
                         if showSummary, let summary = model.aggregateSummary {
                             Section("Historical Summary") {
-                                SortableSummaryTable(aggregate: summary)
+                                let nodeNames = model.batches.reduce(into: [String: String]()) { result, batch in
+                                    for (id, name) in batch.nodeNames {
+                                        result[id] = name
+                                    }
+                                }
+                                SortableSummaryTable(aggregate: summary, nodeNames: nodeNames)
                             }
                         }
 
@@ -82,8 +87,13 @@ struct ResultsHistoryView: View {
     }
 
     private func shareSummary(_ aggregate: BenchmarkBatchAggregate) {
-        guard let url = BenchmarkExporter().writeSummaryCSV(aggregate) else { return }
-        shareItems = [url]
+        let nodeNames = model.batches.reduce(into: [String: String]()) { result, batch in
+            for (id, name) in batch.nodeNames {
+                result[id] = name
+            }
+        }
+        let csv = BenchmarkExporter().exportSummaryCSV(aggregate, nodeNames: nodeNames)
+        shareItems = [csv]
         showingShareSheet = true
     }
 }
@@ -157,8 +167,8 @@ private struct BatchDetailView: View {
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
-        shareItems = [url]
+        let csv = BenchmarkExporter().exportBatchCSV(batch)
+        shareItems = [csv]
         showingShareSheet = true
     }
 }
@@ -193,6 +203,7 @@ private struct RunHistoryRow: View {
 
 private struct SortableSummaryTable: View {
     let aggregate: BenchmarkBatchAggregate
+    let nodeNames: [String: String]
     @State private var sortColumn: SortColumn = .node
     @State private var sortDirection: SortDirection = .ascending
 
@@ -201,7 +212,7 @@ private struct SortableSummaryTable: View {
             let comparison: Bool
             switch sortColumn {
             case .node:
-                comparison = $0.nodeID.rawValue < $1.nodeID.rawValue
+                comparison = displayName(for: $0.nodeID) < displayName(for: $1.nodeID)
             case .download:
                 comparison = $0.averageDownloadMbps < $1.averageDownloadMbps
             case .upload:
@@ -231,7 +242,7 @@ private struct SortableSummaryTable: View {
 
                 ForEach(sortedStats, id: \.nodeID) { stats in
                     GridRow {
-                        Text(stats.nodeID.rawValue)
+                        Text(displayName(for: stats.nodeID))
                             .font(.system(.body, design: .monospaced))
                         Text(String(format: "%.1f", stats.averageDownloadMbps))
                         Text("\(Int(stats.minDownloadMbps))–\(Int(stats.maxDownloadMbps))")
@@ -252,7 +263,7 @@ private struct SortableSummaryTable: View {
                     HStack {
                         Text("\(index + 1).")
                             .font(.caption)
-                        Text(stats.nodeID.rawValue)
+                        Text(displayName(for: stats.nodeID))
                         Spacer()
                         Text(String(format: "%.0f%% CV", stats.downloadCV))
                             .font(.caption)
@@ -261,6 +272,10 @@ private struct SortableSummaryTable: View {
                 }
             }
         }
+    }
+
+    private func displayName(for nodeID: ExitNodeIdentifier) -> String {
+        nodeNames[nodeID.rawValue] ?? nodeID.rawValue
     }
 
     private func sortableHeader(_ title: String, column: SortColumn) -> some View {

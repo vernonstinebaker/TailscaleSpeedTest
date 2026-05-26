@@ -3,13 +3,38 @@ import TailscaleSpeedTestCore
 
 struct NodeListView: View {
     @State private var model: ExitNodeListModel
+    private let runner: BenchmarkRunner
+    private let store: ResultsStore
 
-    init(model: ExitNodeListModel) {
+    init(model: ExitNodeListModel, runner: BenchmarkRunner, store: ResultsStore) {
         _model = State(initialValue: model)
+        self.runner = runner
+        self.store = store
     }
 
     var body: some View {
-        List {
+        ZStack {
+            List {
+                if model.nodes.isEmpty {
+                    ContentUnavailableView(
+                        "No Exit Nodes",
+                        systemImage: "network.slash",
+                        description: Text("Import from the Tailscale API to see your devices.")
+                    )
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else {
+                    ForEach(model.nodes) { node in
+                        NavigationLink(value: node) {
+                            NodeRow(node: node)
+                        }
+                    }
+                }
+            }
+            .refreshable {
+                await model.importFromAPI()
+            }
+
             if model.isLoading {
                 VStack(spacing: 12) {
                     ProgressView()
@@ -17,25 +42,9 @@ struct NodeListView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            } else if model.nodes.isEmpty {
-                ContentUnavailableView(
-                    "No Exit Nodes",
-                    systemImage: "network.slash",
-                    description: Text("Import from the Tailscale API to see your devices.")
-                )
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            } else {
-                ForEach(model.nodes) { node in
-                    NodeRow(node: node)
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemBackground))
             }
-        }
-        .refreshable {
-            await model.importFromAPI()
         }
         .navigationTitle("Exit Nodes")
         .overlay(alignment: .top) {

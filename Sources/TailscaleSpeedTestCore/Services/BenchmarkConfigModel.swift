@@ -47,6 +47,33 @@ public class BenchmarkConfigModel {
         isRunning = false
     }
 
+    public func runSingle(node: ExitNode) async {
+        isRunning = true
+        error = nil
+        currentBatch = nil
+
+        let configuration = BenchmarkConfiguration(
+            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            sampleCount: max(sampleCount, 1),
+            timeoutInterval: max(timeout, 1)
+        )
+
+        do {
+            let run = try await runner.runBenchmark(for: node.id, configuration: configuration)
+            let batch = BenchmarkBatch(
+                testServer: "benchmark.example.com",
+                configuration: configuration,
+                runs: [run],
+                nodeNames: [node.id.rawValue: node.displayName]
+            )
+            try await store.saveBatch(batch)
+            currentBatch = batch
+        } catch {
+            self.error = error.localizedDescription
+        }
+        isRunning = false
+    }
+
     public func clearResult() {
         currentBatch = nil
         error = nil
