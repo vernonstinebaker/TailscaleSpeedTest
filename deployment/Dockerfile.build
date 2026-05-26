@@ -1,0 +1,14 @@
+FROM swift:6.0.3-noble
+
+WORKDIR /build
+
+# Copy everything including Tests (needed for SwiftPM target resolution)
+COPY Package.swift ./
+COPY Sources ./Sources
+COPY Tests ./Tests
+
+# Build only the benchmark service executable
+RUN swift build --product TailscaleSpeedTestBenchmarkService -c release
+
+# Output the binary path
+RUN echo "Binary built at: /build/.build/release/TailscaleSpeedTestBenchmarkService"

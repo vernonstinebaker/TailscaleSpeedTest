@@ -33,7 +33,7 @@ struct TailscaleSpeedTestBenchmarkService {
             let data = Data(repeating: 0, count: size)
             var response = Response(
                 status: .ok,
-                body: .init(byteBuffer: .init(data: data))
+                body: .init(byteBuffer: .init(bytes: data))
             )
             response.headers[.contentType] = "application/octet-stream"
             response.headers[.cacheControl] = "no-store, no-cache, must-revalidate"
