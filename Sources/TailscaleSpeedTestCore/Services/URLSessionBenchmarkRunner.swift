@@ -4,8 +4,15 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
     private let session: URLSession
     private let resolver: BenchmarkTargetResolver
 
-    public init(session: URLSession = .shared, resolver: BenchmarkTargetResolver = .init()) {
-        self.session = session
+    public init(session: URLSession? = nil, resolver: BenchmarkTargetResolver = .init()) {
+        if let session {
+            self.session = session
+        } else {
+            let config = URLSessionConfiguration.ephemeral
+            config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            config.urlCache = nil
+            self.session = URLSession(configuration: config)
+        }
         self.resolver = resolver
     }
 
@@ -112,12 +119,15 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
     private func measureDownload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
         let downloadURL = target.url.appendingPathComponent("download/1m")
         let start = Date()
-        let (data, response) = try await session.data(from: downloadURL)
+        let (localURL, response) = try await session.download(from: downloadURL)
         let elapsed = Date().timeIntervalSince(start)
+        defer {
+            try? FileManager.default.removeItem(at: localURL)
+        }
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
             throw BenchmarkRunnerError.invalidResponse
         }
-        let bytes = Double(data.count) * 8
+        let bytes = Double(localURL.fileSize ?? 0) * 8
         let megabits = bytes / 1_000_000
         let mbps = elapsed > 0 ? megabits / elapsed : 0
         return MeasurementResult(type: .download, value: mbps)
@@ -125,19 +135,26 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
 
     private func measureUpload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
         let uploadURL = target.url.appendingPathComponent("upload")
-        let payload = Data(repeating: 0, count: 1_000_000)
+        let payloadSize = 1_000_000
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let payload = Data(repeating: 0, count: payloadSize)
+        try payload.write(to: tempURL)
+        defer {
+            try? FileManager.default.removeItem(at: tempURL)
+        }
+
         var request = URLRequest(url: uploadURL)
         request.httpMethod = "POST"
-        request.httpBody = payload
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
 
         let start = Date()
-        let (_, response) = try await session.data(for: request)
+        let (_, response) = try await session.upload(for: request, fromFile: tempURL)
         let elapsed = Date().timeIntervalSince(start)
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
             throw BenchmarkRunnerError.invalidResponse
         }
-        let bytes = Double(payload.count) * 8
+        let bytes = Double(payloadSize) * 8
         let megabits = bytes / 1_000_000
         let mbps = elapsed > 0 ? megabits / elapsed : 0
         return MeasurementResult(type: .upload, value: mbps)
@@ -159,8 +176,8 @@ private struct MeasurementResult {
     let value: Double
 }
 
-private extension URLSession {
-    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        try await data(for: request, delegate: nil)
+private extension URL {
+    var fileSize: Int? {
+        (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int
     }
 }
