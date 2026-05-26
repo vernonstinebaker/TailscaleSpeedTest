@@ -80,8 +80,10 @@ struct ResultsHistoryView: View {
             .navigationDestination(for: BenchmarkBatch.self) { batch in
                 BatchDetailView(batch: batch)
             }
-            .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: shareItems)
+            .overlay {
+                if showingShareSheet {
+                    ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+                }
             }
         }
     }
@@ -161,8 +163,10 @@ private struct BatchDetailView: View {
         .navigationDestination(for: BenchmarkRun.self) { run in
             RunDetailView(run: run)
         }
-        .sheet(isPresented: $showingShareSheet) {
-            ShareSheet(items: shareItems)
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+            }
         }
     }
 

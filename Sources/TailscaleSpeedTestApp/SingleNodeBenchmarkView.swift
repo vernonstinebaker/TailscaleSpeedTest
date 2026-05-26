@@ -33,15 +33,6 @@ struct SingleNodeBenchmarkView: View {
                 }
             }
 
-            if model.isRunning {
-                Section {
-                    HStack {
-                        ProgressView()
-                        Text("Running benchmark...")
-                    }
-                }
-            }
-
             if let batch = model.currentBatch {
                 Section("Results") {
                     if let run = batch.runs.first {
@@ -82,8 +73,24 @@ struct SingleNodeBenchmarkView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingShareSheet) {
-            ShareSheet(items: shareItems)
+        .overlay {
+            if model.isRunning {
+                ZStack {
+                    Color(.systemBackground).opacity(0.85)
+                        .ignoresSafeArea()
+                    VStack(spacing: 20) {
+                        ProgressView()
+                            .scaleEffect(1.5)
+                        Text("Benchmarking \(node.displayName)...")
+                            .font(.headline)
+                    }
+                }
+            }
+        }
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+            }
         }
     }
 

@@ -28,15 +28,6 @@ struct BenchmarkConfigView: View {
                     }
                 }
 
-                if model.isRunning {
-                    Section {
-                        HStack {
-                            ProgressView()
-                            Text("Running benchmarks for all exit nodes...")
-                        }
-                    }
-                }
-
                 if let batch = model.currentBatch {
                     Section("Results") {
                         SortableBatchComparisonTable(batch: batch)
@@ -74,8 +65,24 @@ struct BenchmarkConfigView: View {
                 await listModel.loadNodes()
                 availableNodes = listModel.nodes
             }
-            .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: shareItems)
+            .overlay {
+                if model.isRunning {
+                    ZStack {
+                        Color(.systemBackground).opacity(0.85)
+                            .ignoresSafeArea()
+                        VStack(spacing: 20) {
+                            ProgressView()
+                                .scaleEffect(1.5)
+                            Text("Benchmarking all exit nodes...")
+                                .font(.headline)
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if showingShareSheet {
+                    ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+                }
             }
         }
     }
