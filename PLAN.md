@@ -16,8 +16,8 @@ Working rules:
 ## Snapshot
 
 - Current phase: `Phase 7.3` (release readiness)
-- Current objective: Credential settings UI live — Keychain with iCloud sync, helper banner for import feedback, credential status indicator
-- Next recommended action: Swift Charts visualization on RunDetailView, final docs pass
+- Current objective: Fix exit-node switching architecture and UI polish
+- Next recommended action: Swift Charts visualization on RunDetailView, final docs pass, Shortcuts URL scheme polish
 
 ## Deliverables
 
@@ -199,23 +199,35 @@ Phase status: `[x] completed`
 Goal: create the first usable app shell.
 
 ### 5.1 Screens
-- [x] Exit node list screen (NodeListView with import, add manual, delete)
-- [x] Benchmark configuration screen (BenchmarkConfigView with node picker, sample count, timeout)
-- [x] Results history screen (ResultsHistoryView with run list, delete)
+- [x] Exit node list screen (NodeListView with import, pull-to-refresh, auto-import on launch)
+- [x] Benchmark configuration screen (BenchmarkConfigView with sample count, timeout, options sheet)
+- [x] Results history screen (ResultsHistoryView with collapsable sections, search, delete)
 - [x] Run detail screen (RunDetailView with aggregate metrics, individual samples)
+- [x] Single node benchmark screen (SingleNodeBenchmarkView navigable from node list)
+- [x] Guided batch benchmark screen (GuidedBatchBenchmarkView with manual exit-node switching prompts)
+- [x] Credential settings screen (CredentialSettingsView with Keychain persistence)
+- [x] Batch benchmark options sheet (Manual vs Shortcuts selection)
 
 ### 5.2 View models
-- [x] Add list view model tests (ExitNodeListModel: load, delete, import, save manual)
+- [x] Add list view model tests (ExitNodeListModel: load, import, error states)
 - [x] Add benchmark workflow view model tests (BenchmarkConfigModel: run, error, clear, save)
 - [x] Add results history view model tests (ResultsHistoryModel: load, delete, loading state)
+- [x] Add guided batch benchmark model (GuidedBatchBenchmarkModel: state machine for step-by-step flow)
 
 ### 5.3 UX details
 - [x] Loading and empty states (ProgressView, ContentUnavailableView on all screens)
 - [x] Error presentation (alert bindings on list and history screens)
 - [x] Accessibility labels for core controls (basic system-provided labels)
+- [x] Full-screen benchmark loading overlay with .ultraThinMaterial card
+- [x] Share sheet integration for batch results and historical summary (CSV export)
+- [x] Import result banner with auto-dismiss
+- [x] Collapsable sections in History (DisclosureGroup for Summary and Runs)
+- [x] Searchable Runs list (filter by date or node name)
 
 Exit criteria:
 - manual node workflow is fully usable in-app
+- single-node and batch benchmark flows are accessible from the UI
+- batch benchmarking correctly handles exit-node switching via guided manual flow or Shortcuts
 
 ## Phase 6. End-To-End Automation Flow
 
@@ -228,10 +240,16 @@ Goal: validate the real-world workflow with Tailscale Shortcut actions.
 - [x] Validate device unlock requirements (documented: device must be unlocked during App Intent execution)
 - [x] Validate stabilization delay assumptions (documented: 5-10s wait, factors affecting stabilization)
 - [x] Validate result handoff from app to Shortcut (documented: IntentBenchmarkOutput fields)
+- [x] Recognize that automatic batch benchmarking without actual exit-node switching produces invalid results; redesigned batch flow
 
-### 6.2 Optional test harness
-- [x] Explore UI-testable seams for App Intents (XCUI navigation tests, add-manual-node flow)
-- [x] Automate what is practical without private Tailscale control (NavigationUITests: tab bar, empty states, benchmark config form, add manual form)
+### 6.2 In-app batch benchmarking options
+- [x] Add GuidedBatchBenchmarkView for manual switching: prompts user to switch in Tailscale app, then benchmarks, repeats for each node
+- [x] Add Shortcuts integration: BenchmarkConfigView options sheet opens `shortcuts://` URL scheme
+- [~] Validate on-device that Shortcuts URL scheme works (requires physical device with Tailscale Shortcuts action installed)
+
+### 6.3 Optional test harness
+- [x] Explore UI-testable seams for App Intents (XCUI navigation tests)
+- [x] Automate what is practical without private Tailscale control (NavigationUITests: tab bar, empty states, benchmark config form, settings button)
 
 Exit criteria:
 - one documented and repeatable end-to-end workflow works on device
@@ -245,9 +263,11 @@ Goal: reduce operational and maintenance risk.
 ### 7.1 Data durability
 - [x] Codable-backed `JSONFileExitNodeRepository` (load on init, flush on mutation)
 - [x] Codable-backed `JSONFileResultsStore` (load on init, flush on mutation)
+- [x] SwiftData-backed `SwiftDataResultsStore` with `PersistedBatch` model (JSON-encoded BenchmarkBatch)
 - [x] 28 persistence tests: CRUD, ordering, error cases, cross-instance load, missing file
 - [x] Corruption recovery: malformed JSON logged via os_log, starts empty
-- [x] CSV export: `BenchmarkRunCSVExporter` with ISO 8601 timestamps and aggregate metrics
+- [x] CSV export: `BenchmarkExporter` with batch and summary CSV generation
+- [x] Share sheet integration for CSV file sharing (file URL via UIActivityViewController)
 - [ ] Formal migration tests (deferred: Codable backward compat is sufficient for initial release)
 
 ### 7.2 Reliability & Auth
@@ -265,6 +285,13 @@ Goal: reduce operational and maintenance risk.
 - [x] Keychain integration for secure credential storage — `CredentialSettingsView`/`CredentialSettingsModel`, gear button on list view, save/load/clear with success overlay
 - [x] iCloud Keychain sync for credentials shared across devices (`kSecAttrSynchronizable`, fallback to local when sync unavailable)
 - [x] Import result banner showing imported node count after API fetch
+- [x] iPad fullscreen support: custom Info.plist with `UISupportedInterfaceOrientations~ipad`
+- [x] xcodegen configuration fixed to preserve Info.plist (raw `INFOPLIST_FILE` setting)
+- [x] Sortable tables on Benchmark and History views (tap column headers to sort)
+- [x] Display names in results (nodeNames map stored per batch, used in all tables)
+- [x] Periphery integration (`.periphery.yml`, `Scripts/test.sh`)
+- [x] Memory crash fix: URLSessionBenchmarkRunner uses disk-streaming download/upload, ephemeral session with no cache
+- [x] `IntentDependencies` wired to `SwiftDataResultsStore` for persistent App Intent results
 - [ ] Swift Charts visualization on `RunDetailView`
 - [ ] Final pass on docs and onboarding
 - [ ] Add App Store/privacy documentation as needed
@@ -292,4 +319,23 @@ Before ending a session:
 - [x] Mark completed checklist items
 - [x] Add any discovered blockers with `[!]`
 - [x] Note the next concrete action in the Snapshot section
-- [ ] Ensure uncommitted changes are intentional
+- [x] Ensure uncommitted changes are intentional
+
+## Recent Session Notes
+
+2026-05-26:
+- Fixed critical logic error: BatchBenchmarkRunner was not switching exit nodes; all nodes measured through same active path
+- Added GuidedBatchBenchmarkModel/View: step-by-step manual switching flow with prompts
+- Added BenchmarkConfigView options sheet: "Switch Manually" (guided flow) or "Use Shortcuts" (opens shortcuts://)
+- Extracted SortableBatchComparisonTable to shared file with SortColumn/SortDirection enums
+- Fixed share sheet: present UIActivityViewController from container via overlay (not .sheet) to avoid iPad popover conflict
+- Replaced JSONFileResultsStore with SwiftDataResultsStore for cross-launch persistence
+- Fixed memory crash: URLSessionBenchmarkRunner streams download/upload to/from disk, ephemeral session with no cache
+- Fixed Info.plist regression: xcodegen strips keys when using info.properties; now uses raw INFOPLIST_FILE build setting
+- Added full-screen loading overlay for benchmarks with .ultraThinMaterial card
+- Removed redundant "Show Summary" toolbar button from History (DisclosureGroup handles it)
+- Removed Stability Rankings from Historical Summary (redundant with CV column)
+- Condensed History rows: date+time inline, friendly node name instead of count, removed server label
+- Condensed Node rows: removed Exit capability label (redundant with view title)
+- Fixed UI tests: updated for new button names, empty-state handling
+- Validated in iPhone 17 simulator: all 7 UI tests pass
