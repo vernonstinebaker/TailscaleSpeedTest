@@ -4,6 +4,8 @@ import TailscaleSpeedTestCore
 struct ResultsHistoryView: View {
     @State private var model: ResultsHistoryModel
     @State private var showSummary = false
+    @State private var showingShareSheet = false
+    @State private var shareItems: [Any] = []
 
     init(model: ResultsHistoryModel) {
         _model = State(initialValue: model)
@@ -24,7 +26,11 @@ struct ResultsHistoryView: View {
                     List {
                         if showSummary, let summary = model.aggregateSummary {
                             Section("Historical Summary") {
-                                SummaryTable(aggregate: summary)
+                                SortableSummaryTable(aggregate: summary)
+                                Button("Share Summary") {
+                                    shareSummary(summary)
+                                }
+                                .frame(maxWidth: .infinity)
                             }
                         }
 
@@ -64,7 +70,24 @@ struct ResultsHistoryView: View {
             .navigationDestination(for: BenchmarkBatch.self) { batch in
                 BatchDetailView(batch: batch)
             }
+            .sheet(isPresented: $showingShareSheet) {
+                ShareSheet(items: shareItems, activities: nil)
+            }
         }
+    }
+
+    private func shareSummary(_ aggregate: BenchmarkBatchAggregate) {
+        let exporter = BenchmarkExporter()
+        let csvData = exporter.exportSummary(aggregate: aggregate, format: .csv)
+        let jsonData = exporter.exportSummary(aggregate: aggregate, format: .json)
+
+        let csvURL = FileManager.default.temporaryDirectory.appendingPathComponent("summary.csv")
+        let jsonURL = FileManager.default.temporaryDirectory.appendingPathComponent("summary.json")
+        try? csvData.write(to: csvURL)
+        try? jsonData.write(to: jsonURL)
+
+        shareItems = [csvURL, jsonURL]
+        showingShareSheet = true
     }
 }
 
@@ -95,6 +118,8 @@ private struct BatchHistoryRow: View {
 
 private struct BatchDetailView: View {
     let batch: BenchmarkBatch
+    @State private var showingShareSheet = false
+    @State private var shareItems: [Any] = []
 
     var body: some View {
         Form {
@@ -105,30 +130,55 @@ private struct BatchDetailView: View {
             }
 
             Section("Comparison") {
-                BatchComparisonTable(batch: batch)
+                SortableBatchComparisonTable(batch: batch)
             }
 
             Section("Node Details") {
                 ForEach(batch.runs) { run in
                     NavigationLink(value: run) {
-                        RunHistoryRow(run: run)
+                        RunHistoryRow(batch: batch, run: run)
                     }
                 }
+            }
+
+            Section {
+                Button("Share Results") {
+                    shareBatch(batch)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Benchmark Run")
         .navigationDestination(for: BenchmarkRun.self) { run in
             RunDetailView(run: run)
         }
+        .sheet(isPresented: $showingShareSheet) {
+            ShareSheet(items: shareItems, activities: nil)
+        }
+    }
+
+    private func shareBatch(_ batch: BenchmarkBatch) {
+        let exporter = BenchmarkExporter()
+        let csvData = exporter.exportBatch(batch, format: .csv)
+        let jsonData = exporter.exportBatch(batch, format: .json)
+
+        let csvURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.csv")
+        let jsonURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.json")
+        try? csvData.write(to: csvURL)
+        try? jsonData.write(to: jsonURL)
+
+        shareItems = [csvURL, jsonURL]
+        showingShareSheet = true
     }
 }
 
 private struct RunHistoryRow: View {
+    let batch: BenchmarkBatch
     let run: BenchmarkRun
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(run.exitNodeID.rawValue)
+            Text(batch.displayName(for: run.exitNodeID))
                 .font(.headline)
             HStack {
                 if let downloadValue = run.aggregate.averageDownloadMbps {
@@ -150,26 +200,45 @@ private struct RunHistoryRow: View {
     }
 }
 
-private struct SummaryTable: View {
+private struct SortableSummaryTable: View {
     let aggregate: BenchmarkBatchAggregate
+    @State private var sortColumn: SortColumn = .node
+    @State private var sortDirection: SortDirection = .ascending
+
+    private var sortedStats: [BenchmarkBatchAggregate.NodeStats] {
+        aggregate.nodeStats.sorted {
+            let comparison: Bool
+            switch sortColumn {
+            case .node:
+                comparison = $0.nodeID.rawValue < $1.nodeID.rawValue
+            case .download:
+                comparison = $0.averageDownloadMbps < $1.averageDownloadMbps
+            case .upload:
+                comparison = $0.averageUploadMbps < $1.averageUploadMbps
+            case .ping:
+                comparison = $0.averageLatencyMs < $1.averageLatencyMs
+            }
+            return sortDirection == .ascending ? comparison : !comparison
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
-                    Text("Node").font(.caption).bold()
-                    Text("Avg ↓").font(.caption).bold()
-                    Text("↓ Range").font(.caption).bold()
-                    Text("↓ CV").font(.caption).bold()
-                    Text("Avg ↑").font(.caption).bold()
-                    Text("Avg Ping").font(.caption).bold()
-                    Text("Ping CV").font(.caption).bold()
+                    sortableHeader("Node", column: .node)
+                    sortableHeader("Avg ↓", column: .download)
+                    sortableHeader("↓ Range", column: .node)
+                    sortableHeader("↓ CV", column: .download)
+                    sortableHeader("Avg ↑", column: .upload)
+                    sortableHeader("Avg Ping", column: .ping)
+                    sortableHeader("Ping CV", column: .ping)
                 }
                 .foregroundStyle(.secondary)
 
                 Divider()
 
-                ForEach(aggregate.nodeStats, id: \.nodeID) { stats in
+                ForEach(sortedStats, id: \.nodeID) { stats in
                     GridRow {
                         Text(stats.nodeID.rawValue)
                             .font(.system(.body, design: .monospaced))
@@ -201,5 +270,25 @@ private struct SummaryTable: View {
                 }
             }
         }
+    }
+
+    private func sortableHeader(_ title: String, column: SortColumn) -> some View {
+        Button {
+            if sortColumn == column {
+                sortDirection.toggle()
+            } else {
+                sortColumn = column
+                sortDirection = .ascending
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(title).font(.caption).bold()
+                if sortColumn == column {
+                    Image(systemName: sortDirection == .ascending ? "chevron.up" : "chevron.down")
+                        .font(.caption2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -50,10 +50,13 @@ public struct BatchBenchmarkRunner: Sendable {
             }
         }
 
+        let names = Dictionary(uniqueKeysWithValues: eligibleNodes.map { ($0.id.rawValue, $0.displayName) })
+
         return BenchmarkBatch(
             testServer: testServer,
             configuration: configuration,
-            runs: runs
+            runs: runs,
+            nodeNames: names
         )
     }
 }
