@@ -15,15 +15,6 @@ struct BenchmarkConfigView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Exit Node") {
-                    Picker("Node", selection: $model.selectedNodeID) {
-                        Text("Select a node").tag(nil as ExitNodeIdentifier?)
-                        ForEach(availableNodes) { node in
-                            Text(node.displayName).tag(node.id as ExitNodeIdentifier?)
-                        }
-                    }
-                }
-
                 Section("Configuration") {
                     Stepper("Samples: \(model.sampleCount)", value: $model.sampleCount, in: 1 ... 10)
                     HStack {
@@ -39,14 +30,14 @@ struct BenchmarkConfigView: View {
                     Section {
                         HStack {
                             ProgressView()
-                            Text("Running benchmark...")
+                            Text("Running benchmarks for all exit nodes...")
                         }
                     }
                 }
 
-                if let result = model.result {
-                    Section("Result") {
-                        BenchmarkResultView(run: result)
+                if let batch = model.currentBatch {
+                    Section("Results") {
+                        BatchComparisonTable(batch: batch)
                     }
                 }
 
@@ -58,10 +49,10 @@ struct BenchmarkConfigView: View {
                 }
 
                 Section {
-                    Button("Run Benchmark") {
-                        Task { await model.runBenchmark() }
+                    Button("Run All Exit Nodes") {
+                        Task { await model.runBatch(nodes: availableNodes) }
                     }
-                    .disabled(model.selectedNodeID == nil || model.isRunning)
+                    .disabled(model.isRunning || availableNodes.isEmpty)
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -74,37 +65,51 @@ struct BenchmarkConfigView: View {
     }
 }
 
-private struct BenchmarkResultView: View {
-    let run: BenchmarkRun
+struct BatchComparisonTable: View {
+    let batch: BenchmarkBatch
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            metricRow("Latency", value: run.aggregate.averageLatencyMs, unit: "ms")
-            metricRow("Download", value: run.aggregate.averageDownloadMbps, unit: "Mbps")
-            metricRow("Upload", value: run.aggregate.averageUploadMbps, unit: "Mbps")
-            HStack {
-                Text("Samples")
-                Spacer()
-                Text("\(run.aggregate.successCount)/\(run.aggregate.sampleCount)")
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(batch.createdAt, style: .date)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text("Test Server: \(batch.testServer)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                GridRow {
+                    Text("Node").font(.caption).bold()
+                    Text("↓ Mbps").font(.caption).bold()
+                    Text("↑ Mbps").font(.caption).bold()
+                    Text("Ping").font(.caption).bold()
+                }
+                .foregroundStyle(.secondary)
+
+                Divider()
+
+                ForEach(batch.runs, id: \.exitNodeID) { run in
+                    let agg = run.aggregate
+                    GridRow {
+                        Text(run.exitNodeID.rawValue)
+                            .font(.system(.body, design: .monospaced))
+                        Text(formatMbps(agg.averageDownloadMbps))
+                        Text(formatMbps(agg.averageUploadMbps))
+                        Text(formatMs(agg.averageLatencyMs))
+                    }
+                }
             }
         }
     }
 
-    private func metricRow(_ label: String, value: Double?, unit: String) -> some View {
-        HStack {
-            Text(label)
-            Spacer()
-            if let value {
-                Text(String(format: "%.1f", value))
-                    .font(.system(.body, design: .monospaced))
-                Text(unit)
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-            } else {
-                Text("—")
-                    .foregroundStyle(.secondary)
-            }
-        }
+    private func formatMbps(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.2f", value)
+    }
+
+    private func formatMs(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.2f", value)
     }
 }

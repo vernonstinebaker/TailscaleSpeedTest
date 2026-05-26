@@ -4,42 +4,14 @@ import Testing
 
 @MainActor
 @Test
-func configModelShowsErrorWhenNoNodeSelected() async {
-    let runner = StubBenchmarkRunner(stubResult: .success(
-        BenchmarkRun(
-            exitNodeID: ExitNodeIdentifier(rawValue: "n1"),
-            configuration: .init(
-                targetStrategy: .fixed(identifier: "https://example.com"),
-                sampleCount: 1,
-                timeoutInterval: 30
-            ),
-            samples: [],
-            verificationState: .unknown,
-            createdAt: Date(timeIntervalSince1970: 100)
-        )
-    ))
-    let store = InMemoryResultsStore()
-    let repo = InMemoryExitNodeRepository()
-    let model = BenchmarkConfigModel(runner: runner, store: store)
-
-    await model.runBenchmark()
-    #expect(model.error == "No exit node selected")
-    #expect(model.isRunning == false)
-    #expect(model.result == nil)
-}
-
-@MainActor
-@Test
-func configModelRunsBenchmarkAndSavesResult() async throws {
-    let repo = InMemoryExitNodeRepository()
+func configModelRunsBatchBenchmarkAndSavesResult() async throws {
     let node = ExitNode(
         id: ExitNodeIdentifier(rawValue: "n1"),
         displayName: "Node 1",
-        source: .manual,
+        source: .imported(provider: "tailscale"),
         createdAt: Date(timeIntervalSince1970: 100),
         updatedAt: Date(timeIntervalSince1970: 100)
     )
-    try await repo.saveNode(node)
 
     let sample = BenchmarkSample(
         exitNodeID: node.id,
@@ -65,18 +37,67 @@ func configModelRunsBenchmarkAndSavesResult() async throws {
     let runner = StubBenchmarkRunner(stubResult: .success(expectedRun))
     let store = InMemoryResultsStore()
     let model = BenchmarkConfigModel(runner: runner, store: store)
-    model.selectedNodeID = node.id
 
-    await model.runBenchmark()
+    await model.runBatch(nodes: [node])
 
     #expect(model.isRunning == false)
     #expect(model.error == nil)
-    #expect(model.result != nil)
-    #expect(model.result?.exitNodeID == node.id)
-    #expect(model.result?.aggregate.averageDownloadMbps == 100)
+    #expect(model.currentBatch != nil)
+    #expect(model.currentBatch?.runs.count == 1)
+    #expect(model.currentBatch?.runs.first?.exitNodeID == node.id)
+    #expect(model.currentBatch?.runs.first?.aggregate.averageDownloadMbps == 100)
 
-    let saved = try await store.listRuns()
+    let saved = try await store.listBatches()
     #expect(saved.count == 1)
+}
+
+@MainActor
+@Test
+func configModelExcludesVx1FromBatch() async throws {
+    let exit-node-1 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n-exit-node-1"),
+        displayName: "exit-node-1",
+        source: .imported(provider: "tailscale"),
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+    let other = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n-other"),
+        displayName: "other",
+        source: .imported(provider: "tailscale"),
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+
+    let sample = BenchmarkSample(
+        exitNodeID: other.id,
+        targetIdentifier: "https://benchmark.example.com",
+        startedAt: Date(timeIntervalSince1970: 100),
+        endedAt: Date(timeIntervalSince1970: 101),
+        latencyMilliseconds: 10,
+        downloadMbps: 100,
+        uploadMbps: 50,
+        outcome: .success
+    )
+    let expectedRun = BenchmarkRun(
+        exitNodeID: other.id,
+        configuration: .init(
+            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            sampleCount: 1,
+            timeoutInterval: 30
+        ),
+        samples: [sample],
+        verificationState: .unknown,
+        createdAt: Date(timeIntervalSince1970: 100)
+    )
+    let runner = StubBenchmarkRunner(stubResult: .success(expectedRun))
+    let store = InMemoryResultsStore()
+    let model = BenchmarkConfigModel(runner: runner, store: store)
+
+    await model.runBatch(nodes: [exit-node-1, other])
+
+    #expect(model.currentBatch?.runs.count == 1)
+    #expect(model.currentBatch?.runs.first?.exitNodeID == other.id)
 }
 
 @MainActor
@@ -84,39 +105,27 @@ func configModelRunsBenchmarkAndSavesResult() async throws {
 func configModelClearResultResetsState() async {
     let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
     let store = InMemoryResultsStore()
-    let repo = InMemoryExitNodeRepository()
     let model = BenchmarkConfigModel(runner: runner, store: store)
 
-    model.selectedNodeID = ExitNodeIdentifier(rawValue: "n1")
-    await model.runBenchmark()
-    #expect(model.error != nil)
-
-    model.clearResult()
-    #expect(model.error == nil)
-    #expect(model.result == nil)
-}
-
-@MainActor
-@Test
-func configModelHandlesRunnerError() async throws {
-    let repo = InMemoryExitNodeRepository()
     let node = ExitNode(
         id: ExitNodeIdentifier(rawValue: "n1"),
         displayName: "Node 1",
-        source: .manual,
-        createdAt: Date(timeIntervalSince1970: 100),
-        updatedAt: Date(timeIntervalSince1970: 100)
+        source: .imported(provider: "tailscale"),
+        createdAt: Date(),
+        updatedAt: Date()
     )
-    try await repo.saveNode(node)
+    await model.runBatch(nodes: [node])
+    // Batch runner catches errors into failed runs; model.error stays nil
+    #expect(model.currentBatch != nil)
+    if let sample = model.currentBatch?.runs.first?.samples.first {
+        if case .failure = sample.outcome {
+            // expected
+        } else {
+            Issue.record("Expected failure outcome")
+        }
+    }
 
-    let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
-    let store = InMemoryResultsStore()
-    let model = BenchmarkConfigModel(runner: runner, store: store)
-    model.selectedNodeID = node.id
-
-    await model.runBenchmark()
-
-    #expect(model.isRunning == false)
-    #expect(model.error != nil)
-    #expect(model.result == nil)
+    model.clearResult()
+    #expect(model.error == nil)
+    #expect(model.currentBatch == nil)
 }

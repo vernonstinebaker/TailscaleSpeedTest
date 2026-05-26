@@ -49,9 +49,6 @@ struct RootView: View {
 
             NavigationStack {
                 ResultsHistoryView(model: historyModel)
-                    .navigationDestination(for: BenchmarkRun.self) { run in
-                        RunDetailView(run: run)
-                    }
             }
             .tabItem {
                 Label("History", systemImage: "clock.arrow.circlepath")

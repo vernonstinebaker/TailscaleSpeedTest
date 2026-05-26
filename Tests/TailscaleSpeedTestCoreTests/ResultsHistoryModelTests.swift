@@ -4,25 +4,23 @@ import Testing
 
 @MainActor
 @Test
-func historyModelLoadsRuns() async throws {
+func historyModelLoadsBatches() async throws {
     let store = InMemoryResultsStore()
     let model = ResultsHistoryModel(store: store)
 
-    let run = BenchmarkRun(
-        exitNodeID: ExitNodeIdentifier(rawValue: "n1"),
+    let batch = BenchmarkBatch(
+        testServer: "benchmark.example.com",
         configuration: .init(
             targetStrategy: .fixed(identifier: "https://example.com"),
             sampleCount: 1,
             timeoutInterval: 30
         ),
-        samples: [],
-        verificationState: .unknown,
-        createdAt: Date(timeIntervalSince1970: 100)
+        runs: []
     )
-    try await store.saveRun(run)
+    try await store.saveBatch(batch)
 
-    await model.loadRuns()
-    #expect(model.runs.count == 1)
+    await model.loadBatches()
+    #expect(model.batches.count == 1)
     #expect(model.isLoading == false)
 }
 
@@ -32,33 +30,31 @@ func historyModelLoadsEmpty() async {
     let store = InMemoryResultsStore()
     let model = ResultsHistoryModel(store: store)
 
-    await model.loadRuns()
-    #expect(model.runs.isEmpty)
+    await model.loadBatches()
+    #expect(model.batches.isEmpty)
 }
 
 @MainActor
 @Test
-func historyModelDeletesRun() async throws {
+func historyModelDeletesBatch() async throws {
     let store = InMemoryResultsStore()
     let model = ResultsHistoryModel(store: store)
 
-    let run = BenchmarkRun(
-        exitNodeID: ExitNodeIdentifier(rawValue: "n1"),
+    let batch = BenchmarkBatch(
+        testServer: "benchmark.example.com",
         configuration: .init(
             targetStrategy: .fixed(identifier: "https://example.com"),
             sampleCount: 1,
             timeoutInterval: 30
         ),
-        samples: [],
-        verificationState: .unknown,
-        createdAt: Date(timeIntervalSince1970: 100)
+        runs: []
     )
-    try await store.saveRun(run)
-    await model.loadRuns()
-    #expect(model.runs.count == 1)
+    try await store.saveBatch(batch)
+    await model.loadBatches()
+    #expect(model.batches.count == 1)
 
-    await model.deleteRun(id: run.id)
-    #expect(model.runs.isEmpty)
+    await model.deleteBatch(id: batch.id)
+    #expect(model.batches.isEmpty)
 }
 
 @MainActor
@@ -68,6 +64,6 @@ func historyModelSetsLoadingState() async {
     let model = ResultsHistoryModel(store: store)
 
     #expect(model.isLoading == false)
-    await model.loadRuns()
+    await model.loadBatches()
     #expect(model.isLoading == false)
 }

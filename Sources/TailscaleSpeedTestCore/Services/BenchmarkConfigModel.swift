@@ -3,11 +3,10 @@ import Foundation
 @MainActor
 @Observable
 public class BenchmarkConfigModel {
-    public var selectedNodeID: ExitNodeIdentifier?
     public var sampleCount = 3
     public var timeout: TimeInterval = 30
     public var isRunning = false
-    public var result: BenchmarkRun?
+    public var currentBatch: BenchmarkBatch?
     public var error: String?
 
     private let runner: BenchmarkRunner
@@ -21,14 +20,10 @@ public class BenchmarkConfigModel {
         self.store = store
     }
 
-    public func runBenchmark() async {
-        guard let nodeID = selectedNodeID else {
-            error = "No exit node selected"
-            return
-        }
+    public func runBatch(nodes: [ExitNode]) async {
         isRunning = true
         error = nil
-        result = nil
+        currentBatch = nil
 
         let configuration = BenchmarkConfiguration(
             targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -36,13 +31,16 @@ public class BenchmarkConfigModel {
             timeoutInterval: max(timeout, 1)
         )
 
+        let batchRunner = BatchBenchmarkRunner(runner: runner)
+        let batch = await batchRunner.runBatch(
+            nodes: nodes,
+            configuration: configuration,
+            testServer: "benchmark.example.com"
+        )
+
         do {
-            let run = try await runner.runBenchmark(
-                for: nodeID,
-                configuration: configuration
-            )
-            try await store.saveRun(run)
-            result = run
+            try await store.saveBatch(batch)
+            currentBatch = batch
         } catch {
             self.error = error.localizedDescription
         }
@@ -50,7 +48,7 @@ public class BenchmarkConfigModel {
     }
 
     public func clearResult() {
-        result = nil
+        currentBatch = nil
         error = nil
     }
 }

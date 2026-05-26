@@ -11,7 +11,7 @@ final class AppViewModelTests: XCTestCase {
         let node = ExitNode(
             id: ExitNodeIdentifier(rawValue: "test-node"),
             displayName: "Test Node",
-            source: .manual,
+            source: .imported(provider: "tailscale"),
             createdAt: Date(),
             updatedAt: Date()
         )
@@ -23,23 +23,29 @@ final class AppViewModelTests: XCTestCase {
         XCTAssertFalse(model.isLoading)
     }
 
-    func testBenchmarkConfigModelShowsErrorWithoutNode() async {
+    func testBenchmarkConfigModelRunsBatch() async {
         let runner = StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
         let store = InMemoryResultsStore()
         let model = await BenchmarkConfigModel(runner: runner, store: store)
 
-        await model.runBenchmark()
-        XCTAssertEqual(model.error, "No exit node selected")
+        let node = ExitNode(
+            id: ExitNodeIdentifier(rawValue: "n1"),
+            displayName: "Node 1",
+            source: .imported(provider: "tailscale"),
+            createdAt: Date(),
+            updatedAt: Date()
+        )
+        await model.runBatch(nodes: [node])
         XCTAssertFalse(model.isRunning)
-        XCTAssertNil(model.result)
+        XCTAssertNotNil(model.currentBatch)
     }
 
     func testResultsHistoryModelLoadsEmpty() async {
         let store = InMemoryResultsStore()
         let model = await ResultsHistoryModel(store: store)
 
-        await model.loadRuns()
-        XCTAssertTrue(model.runs.isEmpty)
+        await model.loadBatches()
+        XCTAssertTrue(model.batches.isEmpty)
         XCTAssertFalse(model.isLoading)
     }
 }
