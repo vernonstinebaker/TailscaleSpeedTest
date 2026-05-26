@@ -6,9 +6,33 @@ struct ResultsHistoryView: View {
     @State private var showSummary = false
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
+    @State private var expandedSummary = true
+    @State private var expandedRuns = true
+    @State private var searchText = ""
 
     init(model: ResultsHistoryModel) {
         _model = State(initialValue: model)
+    }
+
+    private var nodeNames: [String: String] {
+        model.batches.reduce(into: [String: String]()) { result, batch in
+            for (id, name) in batch.nodeNames {
+                result[id] = name
+            }
+        }
+    }
+
+    private var filteredBatches: [BenchmarkBatch] {
+        if searchText.isEmpty { return model.batches }
+        let query = searchText.lowercased()
+        return model.batches.filter { batch in
+            let dateMatch = batch.createdAt.formatted().lowercased().contains(query)
+            let nameMatch = batch.runs.contains { run in
+                let name = batch.displayName(for: run.exitNodeID).lowercased()
+                return name.contains(query)
+            }
+            return dateMatch || nameMatch
+        }
     }
 
     var body: some View {
@@ -25,30 +49,34 @@ struct ResultsHistoryView: View {
                 } else {
                     List {
                         if showSummary, let summary = model.aggregateSummary {
-                            Section("Historical Summary") {
-                                let nodeNames = model.batches.reduce(into: [String: String]()) { result, batch in
-                                    for (id, name) in batch.nodeNames {
-                                        result[id] = name
-                                    }
-                                }
+                            DisclosureGroup(
+                                isExpanded: $expandedSummary
+                            ) {
                                 SortableSummaryTable(aggregate: summary, nodeNames: nodeNames)
+                            } label: {
+                                Text("Historical Summary")
                             }
                         }
 
-                        Section("Runs") {
-                            ForEach(model.batches) { batch in
+                        DisclosureGroup(
+                            isExpanded: $expandedRuns
+                        ) {
+                            ForEach(filteredBatches) { batch in
                                 NavigationLink(value: batch) {
                                     BatchHistoryRow(batch: batch)
                                 }
                             }
                             .onDelete { indexSet in
                                 for index in indexSet {
-                                    let batch = model.batches[index]
+                                    let batch = filteredBatches[index]
                                     Task { await model.deleteBatch(id: batch.id) }
                                 }
                             }
+                        } label: {
+                            Text("Runs")
                         }
                     }
+                    .searchable(text: $searchText, prompt: "Search by date or node")
                 }
             }
             .navigationTitle("History")
@@ -89,11 +117,6 @@ struct ResultsHistoryView: View {
     }
 
     private func shareSummary(_ aggregate: BenchmarkBatchAggregate) {
-        let nodeNames = model.batches.reduce(into: [String: String]()) { result, batch in
-            for (id, name) in batch.nodeNames {
-                result[id] = name
-            }
-        }
         guard let url = BenchmarkExporter().writeSummaryCSV(aggregate, nodeNames: nodeNames) else { return }
         shareItems = [url]
         showingShareSheet = true
@@ -259,24 +282,6 @@ private struct SortableSummaryTable: View {
                         Text(String(format: "%.1f", stats.averageUploadMbps))
                         Text(String(format: "%.0fms", stats.averageLatencyMs))
                         Text(String(format: "%.0f%%", stats.latencyCV))
-                    }
-                }
-            }
-
-            if !aggregate.stabilityRankings.isEmpty {
-                Divider()
-                Text("Stability Rankings (by Download CV)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                ForEach(Array(aggregate.stabilityRankings.enumerated()), id: \.element.nodeID) { index, stats in
-                    HStack {
-                        Text("\(index + 1).")
-                            .font(.caption)
-                        Text(displayName(for: stats.nodeID))
-                        Spacer()
-                        Text(String(format: "%.0f%% CV", stats.downloadCV))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
                 }
             }
