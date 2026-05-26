@@ -122,52 +122,91 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
 
     private func measureDownload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
         let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
-        let downloadURL = isCloudflare ?
-            URL(string: "https://speed.cloudflare.com/__down?bytes=10000000")! : // 10MB payload
-            target.url.appendingPathComponent("download/1m")
+        let connectionCount = isCloudflare ? 4 : 1
+        let payloadBytes = isCloudflare ? 25_000_000 : 1_000_000 // 25MB per connection for CF
 
         let start = Date()
-        let (localURL, response) = try await session.download(from: downloadURL)
+        let totalBytes = try await withThrowingTaskGroup(of: Int.self) { group in
+            for _ in 0 ..< connectionCount {
+                let downloadURL = isCloudflare ?
+                    URL(string: "https://speed.cloudflare.com/__down?bytes=\(payloadBytes)")! :
+                    target.url.appendingPathComponent("download/1m")
+
+                group.addTask {
+                    let (localURL, response) = try await self.session.download(from: downloadURL)
+                    defer {
+                        try? FileManager.default.removeItem(at: localURL)
+                    }
+                    guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+                        throw BenchmarkRunnerError.invalidResponse
+                    }
+                    return localURL.fileSize ?? 0
+                }
+            }
+
+            var total = 0
+            for try await bytes in group {
+                total += bytes
+            }
+            return total
+        }
+
         let elapsed = Date().timeIntervalSince(start)
-        defer {
-            try? FileManager.default.removeItem(at: localURL)
-        }
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            throw BenchmarkRunnerError.invalidResponse
-        }
-        let bytes = Double(localURL.fileSize ?? 0) * 8
-        let megabits = bytes / 1_000_000
+        let bits = Double(totalBytes) * 8
+        let megabits = bits / 1_000_000
         let mbps = elapsed > 0 ? megabits / elapsed : 0
         return MeasurementResult(type: .download, value: mbps)
     }
 
     private func measureUpload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
         let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+        let connectionCount = isCloudflare ? 2 : 1
+        let payloadSize = isCloudflare ? 10_000_000 : 5_000_000 // 10MB per connection for CF
+
+        var tempURLs: [URL] = []
+        for _ in 0 ..< connectionCount {
+            let tempURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+            let payload = Data(repeating: 0, count: payloadSize)
+            try payload.write(to: tempURL)
+            tempURLs.append(tempURL)
+        }
+        defer {
+            for url in tempURLs {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+
         let uploadURL = isCloudflare ?
             URL(string: "https://speed.cloudflare.com/__up")! :
             target.url.appendingPathComponent("upload")
 
-        let payloadSize = 5_000_000 // 5MB payload
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        let payload = Data(repeating: 0, count: payloadSize)
-        try payload.write(to: tempURL)
-        defer {
-            try? FileManager.default.removeItem(at: tempURL)
-        }
-
-        var request = URLRequest(url: uploadURL)
-        request.httpMethod = "POST"
-        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-
         let start = Date()
-        let (_, response) = try await session.upload(for: request, fromFile: tempURL)
-        let elapsed = Date().timeIntervalSince(start)
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            throw BenchmarkRunnerError.invalidResponse
+        let totalBytes = try await withThrowingTaskGroup(of: Int.self) { group in
+            for tempURL in tempURLs {
+                group.addTask {
+                    var request = URLRequest(url: uploadURL)
+                    request.httpMethod = "POST"
+                    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+
+                    let (_, response) = try await self.session.upload(for: request, fromFile: tempURL)
+                    guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+                        throw BenchmarkRunnerError.invalidResponse
+                    }
+                    return payloadSize
+                }
+            }
+
+            var total = 0
+            for try await bytes in group {
+                total += bytes
+            }
+            return total
         }
-        let bytes = Double(payloadSize) * 8
-        let megabits = bytes / 1_000_000
+
+        let elapsed = Date().timeIntervalSince(start)
+        let bits = Double(totalBytes) * 8
+        let megabits = bits / 1_000_000
         let mbps = elapsed > 0 ? megabits / elapsed : 0
         return MeasurementResult(type: .upload, value: mbps)
     }
