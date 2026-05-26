@@ -20,21 +20,16 @@ targets:
     sources:
       - path: Sources/TailscaleSpeedTestApp
       - path: Sources/TailscaleSpeedTestAppIntents
+    resources:
+      - Sources/TailscaleSpeedTestApp/Info.plist
+    info:
+      path: Sources/TailscaleSpeedTestApp/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
-        GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: false
-        INFOPLIST_KEY_UIRequiresFullScreen: true
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
     dependencies:
       - package: TailscaleSpeedTestCore
   TailscaleSpeedTestTests:
