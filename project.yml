@@ -1,4 +1,32 @@
 name: TailscaleSpeedTest
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
+    Release: {}
+options:
+  minimumXcodeGenVersion: 2.38.0
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  TailscaleSpeedTestCore:
+    path: .
+targets:
+  TailscaleSpeedTest:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/TailscaleSpeedTestApp
+      - path: Sources/TailscaleSpeedTestAppIntents
+    resources:
+      - Sources/TailscaleSpeedTestApp/Info.plist
+    info:
+      path: Sources/TailscaleSpeedTestApp/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: plus.agility.TailscaleSpeedTest
