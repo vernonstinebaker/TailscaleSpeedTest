@@ -17,6 +17,10 @@ final class CredentialSettingsModel {
         didSet { UserDefaults.standard.set(authMethod.rawValue, forKey: authMethodKey) }
     }
 
+    var benchmarkServerURL: String {
+        didSet { UserDefaults.benchmarkServerURL = benchmarkServerURL }
+    }
+
     var apiKey: String = ""
     var oauthClientID: String = ""
     var oauthClientSecret: String = ""
@@ -24,7 +28,10 @@ final class CredentialSettingsModel {
     private let credentialStore: KeychainCredentialStore
 
     var isConfigured: Bool {
-        !tailnet.isEmpty && (authMethod == .apiKey ? !apiKey.isEmpty : (!oauthClientID.isEmpty && !oauthClientSecret.isEmpty))
+        !tailnet.isEmpty &&
+            !benchmarkServerURL.isEmpty &&
+            benchmarkServerURL.hasPrefix("http") &&
+            (authMethod == .apiKey ? !apiKey.isEmpty : (!oauthClientID.isEmpty && !oauthClientSecret.isEmpty))
     }
 
     func buildTokenProvider() -> TailscaleTokenProvider? {
@@ -40,6 +47,7 @@ final class CredentialSettingsModel {
     func save() {
         UserDefaults.standard.set(tailnet, forKey: tailnetKey)
         UserDefaults.standard.set(authMethod.rawValue, forKey: authMethodKey)
+        UserDefaults.benchmarkServerURL = benchmarkServerURL
         try? credentialStore.storeCredential(apiKey, for: apiKeyCredentialKey)
         try? credentialStore.storeCredential(oauthClientID, for: oauthIDCredentialKey)
         try? credentialStore.storeCredential(oauthClientSecret, for: oauthSecretCredentialKey)
@@ -57,6 +65,7 @@ final class CredentialSettingsModel {
         apiKey = (try? credentialStore.retrieveCredential(for: apiKeyCredentialKey)) ?? ""
         oauthClientID = (try? credentialStore.retrieveCredential(for: oauthIDCredentialKey)) ?? ""
         oauthClientSecret = (try? credentialStore.retrieveCredential(for: oauthSecretCredentialKey)) ?? ""
+        benchmarkServerURL = UserDefaults.benchmarkServerURL
     }
 
     func clear() {
@@ -65,17 +74,20 @@ final class CredentialSettingsModel {
         apiKey = ""
         oauthClientID = ""
         oauthClientSecret = ""
+        benchmarkServerURL = "https://speed.cloudflare.com"
         try? credentialStore.deleteCredential(for: apiKeyCredentialKey)
         try? credentialStore.deleteCredential(for: oauthIDCredentialKey)
         try? credentialStore.deleteCredential(for: oauthSecretCredentialKey)
         UserDefaults.standard.removeObject(forKey: tailnetKey)
         UserDefaults.standard.removeObject(forKey: authMethodKey)
+        UserDefaults.standard.removeObject(forKey: "benchmark_server_url")
     }
 
     init() {
         credentialStore = KeychainCredentialStore()
         tailnet = ""
         authMethod = .oauth
+        benchmarkServerURL = "https://speed.cloudflare.com"
         load()
     }
 }

@@ -357,3 +357,12 @@ Before ending a session:
 - Condensed Node rows: removed Exit capability label (redundant with view title)
 - Fixed UI tests: updated for new button names, empty-state handling
 - Validated in iPhone 17 simulator: all 7 UI tests pass
+
+2026-05-26:
+- Replaced the hardcoded benchmark endpoint with a configurable, dynamic speed test target URL.
+- Fully integrated Cloudflare Speed Test (speed.cloudflare.com) as the unthrottled global Anycast default.
+- Added a "Benchmark Target" server URL input field to the App Settings UI and model.
+- Updated ShortcutBatchOrchestrator to fetch the configured URL and extract its hostname dynamically during background batch runs.
+- Diagnosed cold-start HTTPS/TLS overhead and RTT backhaul constraints affecting both parallel and sequential iOS URLSession benchmarks.
+- Reverted the benchmark runner back to parallel execution using a Task Group as requested by the user, maximizing execution speed and yielding comparable relative metrics across exit nodes.
+- Completed full verification: all 177 unit tests, SwiftFormat styling, SwiftLint rules, and the iOS application target build pass cleanly.

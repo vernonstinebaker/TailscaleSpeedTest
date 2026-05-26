@@ -22,22 +22,22 @@ public struct RunBenchmarkUseCase: Sendable {
     ) async throws -> BenchmarkRun {
         let nodeID = ExitNodeIdentifier(rawValue: exitNodeIdentifier)
         var resolvedNode: ExitNode? = try await repository.node(id: nodeID)
-        
+
         if resolvedNode == nil {
             // Fallback: search by displayName or tailscaleDeviceName
             let nodes = try await repository.listNodes()
             resolvedNode = nodes.first(where: {
                 $0.displayName.localizedCaseInsensitiveCompare(exitNodeIdentifier) == .orderedSame ||
-                $0.tailscaleDeviceName?.localizedCaseInsensitiveCompare(exitNodeIdentifier) == .orderedSame
+                    $0.tailscaleDeviceName?.localizedCaseInsensitiveCompare(exitNodeIdentifier) == .orderedSame
             })
         }
-        
+
         guard let node = resolvedNode else {
             throw RunBenchmarkError.nodeNotFound
         }
-        
+
         let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
             sampleCount: max(sampleCount, 1),
             timeoutInterval: max(timeout, 1)
         )

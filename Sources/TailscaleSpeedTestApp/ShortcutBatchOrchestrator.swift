@@ -100,7 +100,7 @@ final class ShortcutBatchOrchestrator {
         )
 
         let config = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
             sampleCount: state.sampleCount,
             timeoutInterval: state.timeout
         )
@@ -149,9 +149,10 @@ final class ShortcutBatchOrchestrator {
                     names[nodeID] = (try? await repository.node(id: id))?.displayName ?? nodeID
                 }
 
+                let serverHost = URL(string: UserDefaults.benchmarkServerURL)?.host ?? UserDefaults.benchmarkServerURL
                 let finalBatch = BenchmarkBatch(
                     id: state.batchID,
-                    testServer: "benchmark.example.com",
+                    testServer: serverHost,
                     configuration: config,
                     runs: runs,
                     nodeNames: names
@@ -180,7 +181,9 @@ final class ShortcutBatchOrchestrator {
         let encodedSuccess = "tailscalespeedtest://batch/continue".addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? ""
         let encodedError = "tailscalespeedtest://batch/error".addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? ""
 
-        let urlString = "shortcuts://x-callback-url/run-shortcut?name=\(encodedName)&input=text&text=\(encodedIP)&x-success=\(encodedSuccess)&x-error=\(encodedError)"
+        let urlString = "shortcuts://x-callback-url/run-shortcut" +
+            "?name=\(encodedName)&input=text&text=\(encodedIP)" +
+            "&x-success=\(encodedSuccess)&x-error=\(encodedError)"
 
         guard let url = URL(string: urlString) else { return }
         UIApplication.shared.open(url)

@@ -16,6 +16,13 @@ struct CredentialSettingsView: View {
                         .disableAutocorrection(true)
                 }
 
+                Section("Benchmark Target") {
+                    TextField("Server URL", text: $model.benchmarkServerURL)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                        .keyboardType(.URL)
+                }
+
                 Section("Authentication") {
                     Picker("Method", selection: $model.authMethod) {
                         ForEach(CredentialSettingsModel.AuthMethod.allCases, id: \.self) { method in

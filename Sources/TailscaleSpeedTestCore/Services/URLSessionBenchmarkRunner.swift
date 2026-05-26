@@ -106,7 +106,11 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
     }
 
     private func measureLatency(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let pingURL = target.url.appendingPathComponent("ping")
+        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+        let pingURL = isCloudflare ?
+            URL(string: "https://speed.cloudflare.com/__down?bytes=0")! :
+            target.url.appendingPathComponent("ping")
+
         let start = Date()
         let (_, response) = try await session.data(from: pingURL)
         let elapsed = Date().timeIntervalSince(start) * 1000
@@ -117,7 +121,11 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
     }
 
     private func measureDownload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let downloadURL = target.url.appendingPathComponent("download/1m")
+        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+        let downloadURL = isCloudflare ?
+            URL(string: "https://speed.cloudflare.com/__down?bytes=10000000")! : // 10MB payload
+            target.url.appendingPathComponent("download/1m")
+
         let start = Date()
         let (localURL, response) = try await session.download(from: downloadURL)
         let elapsed = Date().timeIntervalSince(start)
@@ -134,8 +142,12 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
     }
 
     private func measureUpload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let uploadURL = target.url.appendingPathComponent("upload")
-        let payloadSize = 1_000_000
+        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+        let uploadURL = isCloudflare ?
+            URL(string: "https://speed.cloudflare.com/__up")! :
+            target.url.appendingPathComponent("upload")
+
+        let payloadSize = 5_000_000 // 5MB payload
         let tempURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
         let payload = Data(repeating: 0, count: payloadSize)

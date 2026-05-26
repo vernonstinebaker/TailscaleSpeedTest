@@ -26,16 +26,17 @@ public class BenchmarkConfigModel {
         currentBatch = nil
 
         let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
             sampleCount: max(sampleCount, 1),
             timeoutInterval: max(timeout, 1)
         )
 
         let batchRunner = BatchBenchmarkRunner(runner: runner)
+        let serverHost = URL(string: UserDefaults.benchmarkServerURL)?.host ?? UserDefaults.benchmarkServerURL
         let batch = await batchRunner.runBatch(
             nodes: nodes,
             configuration: configuration,
-            testServer: "benchmark.example.com"
+            testServer: serverHost
         )
 
         do {
@@ -53,15 +54,16 @@ public class BenchmarkConfigModel {
         currentBatch = nil
 
         let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
             sampleCount: max(sampleCount, 1),
             timeoutInterval: max(timeout, 1)
         )
 
         do {
             let run = try await runner.runBenchmark(for: node.id, configuration: configuration)
+            let serverHost = URL(string: UserDefaults.benchmarkServerURL)?.host ?? UserDefaults.benchmarkServerURL
             let batch = BenchmarkBatch(
-                testServer: "benchmark.example.com",
+                testServer: serverHost,
                 configuration: configuration,
                 runs: [run],
                 nodeNames: [node.id.rawValue: node.displayName]
