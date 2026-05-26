@@ -57,7 +57,6 @@ struct RootView: View {
                 Label("History", systemImage: "clock.arrow.circlepath")
             }
         }
-        .tabViewStyle(.tabBarOnly)
         .sheet(isPresented: $showingCredentialSettings) {
             CredentialSettingsView { settingsModel in
                 let provider = settingsModel.buildTokenProvider()
