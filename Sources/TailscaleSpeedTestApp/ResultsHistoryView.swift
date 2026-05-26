@@ -3,7 +3,6 @@ import TailscaleSpeedTestCore
 
 struct ResultsHistoryView: View {
     @State private var model: ResultsHistoryModel
-    @State private var showSummary = false
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
     @State private var expandedSummary = true
@@ -48,7 +47,7 @@ struct ResultsHistoryView: View {
                     )
                 } else {
                     List {
-                        if showSummary, let summary = model.aggregateSummary {
+                        if let summary = model.aggregateSummary {
                             DisclosureGroup(
                                 isExpanded: $expandedSummary
                             ) {
@@ -81,15 +80,12 @@ struct ResultsHistoryView: View {
             }
             .navigationTitle("History")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(showSummary ? "Hide Summary" : "Show Summary") {
-                        showSummary.toggle()
-                    }
-                }
-                if showSummary, let summary = model.aggregateSummary {
+                if model.aggregateSummary != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            shareSummary(summary)
+                            if let summary = model.aggregateSummary {
+                                shareSummary(summary)
+                            }
                         } label: {
                             Image(systemName: "square.and.arrow.up")
                         }
