@@ -80,8 +80,12 @@ struct ResultsHistoryView: View {
             .navigationDestination(for: BenchmarkBatch.self) { batch in
                 BatchDetailView(batch: batch)
             }
-            .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: shareItems)
+            .overlay {
+                if showingShareSheet {
+                    ShareSheet(items: shareItems) {
+                        showingShareSheet = false
+                    }
+                }
             }
         }
     }
@@ -92,8 +96,8 @@ struct ResultsHistoryView: View {
                 result[id] = name
             }
         }
-        let csv = BenchmarkExporter().exportSummaryCSV(aggregate, nodeNames: nodeNames)
-        shareItems = [csv]
+        guard let url = BenchmarkExporter().writeSummaryCSV(aggregate, nodeNames: nodeNames) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 }
@@ -161,14 +165,18 @@ private struct BatchDetailView: View {
         .navigationDestination(for: BenchmarkRun.self) { run in
             RunDetailView(run: run)
         }
-        .sheet(isPresented: $showingShareSheet) {
-            ShareSheet(items: shareItems)
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems) {
+                    showingShareSheet = false
+                }
+            }
         }
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        let csv = BenchmarkExporter().exportBatchCSV(batch)
-        shareItems = [csv]
+        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 }

@@ -82,14 +82,18 @@ struct SingleNodeBenchmarkView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingShareSheet) {
-            ShareSheet(items: shareItems)
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems) {
+                    showingShareSheet = false
+                }
+            }
         }
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        let csv = BenchmarkExporter().exportBatchCSV(batch)
-        shareItems = [csv]
+        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 
