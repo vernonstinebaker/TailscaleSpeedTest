@@ -74,12 +74,8 @@ struct BenchmarkConfigView: View {
                 await listModel.loadNodes()
                 availableNodes = listModel.nodes
             }
-            .overlay {
-                if showingShareSheet {
-                    ShareSheet(items: shareItems) {
-                        showingShareSheet = false
-                    }
-                }
+            .sheet(isPresented: $showingShareSheet) {
+                ShareSheet(items: shareItems)
             }
         }
     }

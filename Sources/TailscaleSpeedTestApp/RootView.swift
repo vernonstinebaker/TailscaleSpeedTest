@@ -11,10 +11,15 @@ struct RootView: View {
 
     init() {
         let repo = InMemoryExitNodeRepository()
-        let store = InMemoryResultsStore()
         let runner = URLSessionBenchmarkRunner()
         let importService = ExitNodeImportService()
 
+        let store: ResultsStore
+        do {
+            store = try SwiftDataResultsStore()
+        } catch {
+            store = InMemoryResultsStore()
+        }
         self.store = store
         self.runner = runner
         listModel = ExitNodeListModel(

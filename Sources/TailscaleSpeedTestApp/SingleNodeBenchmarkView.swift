@@ -82,12 +82,8 @@ struct SingleNodeBenchmarkView: View {
                 }
             }
         }
-        .overlay {
-            if showingShareSheet {
-                ShareSheet(items: shareItems) {
-                    showingShareSheet = false
-                }
-            }
+        .sheet(isPresented: $showingShareSheet) {
+            ShareSheet(items: shareItems)
         }
     }
 
