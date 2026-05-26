@@ -75,16 +75,15 @@ struct SingleNodeBenchmarkView: View {
         }
         .overlay {
             if model.isRunning {
-                ZStack {
-                    Color(.systemBackground).opacity(0.85)
-                        .ignoresSafeArea()
-                    VStack(spacing: 20) {
-                        ProgressView()
-                            .scaleEffect(1.5)
-                        Text("Benchmarking \(node.displayName)...")
-                            .font(.headline)
-                    }
+                VStack(spacing: 16) {
+                    ProgressView()
+                        .scaleEffect(1.2)
+                    Text("Benchmarking \(node.displayName)...")
+                        .font(.headline)
                 }
+                .padding(32)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .overlay {

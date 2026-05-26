@@ -130,17 +130,10 @@ private struct NodeRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            HStack {
-                if node.capability.isExitNode {
-                    Label("Exit", systemImage: "arrow.up.right.circle")
-                        .font(.caption)
-                        .foregroundStyle(.green)
-                }
-                if node.capability.isSubnetRouter {
-                    Label("Subnet", systemImage: "square.split.diagonal")
-                        .font(.caption)
-                        .foregroundStyle(.blue)
-                }
+            if node.capability.isSubnetRouter {
+                Label("Subnet", systemImage: "square.split.diagonal")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
             }
         }
         .padding(.vertical, 4)

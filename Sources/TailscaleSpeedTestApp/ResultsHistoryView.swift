@@ -103,23 +103,28 @@ struct ResultsHistoryView: View {
 private struct BatchHistoryRow: View {
     let batch: BenchmarkBatch
 
+    private var label: String {
+        if batch.runs.count > 1 {
+            return "All Exit Nodes"
+        }
+        if let run = batch.runs.first {
+            return batch.displayName(for: run.exitNodeID)
+        }
+        return "Benchmark"
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
-            Text(batch.createdAt, style: .date)
-                .font(.headline)
-            Text(batch.createdAt, style: .time)
-                .font(.caption)
-                .foregroundStyle(.secondary)
             HStack {
-                Text("\(batch.runs.count) nodes")
-                    .font(.caption)
-                Text("•")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(batch.testServer)
+                Text(batch.createdAt, style: .date)
+                    .font(.headline)
+                Text(batch.createdAt, style: .time)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
     }
