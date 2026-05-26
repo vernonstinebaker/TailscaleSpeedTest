@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 import TailscaleSpeedTestCore
 
@@ -56,11 +57,64 @@ struct RunDetailView: View {
                 }
             }
 
+            if !chartSamples.isEmpty {
+                Section("Throughput by Sample") {
+                    Chart(chartSamples) { sample in
+                        BarMark(
+                            x: .value("Sample", sample.index),
+                            y: .value("Mbps", sample.download)
+                        )
+                        .foregroundStyle(.blue)
+                        .position(by: .value("Metric", "Download"))
+                        BarMark(
+                            x: .value("Sample", sample.index),
+                            y: .value("Mbps", sample.upload)
+                        )
+                        .foregroundStyle(.green)
+                        .position(by: .value("Metric", "Upload"))
+                    }
+                    .frame(height: 200)
+                    .chartLegend(position: .bottom)
+                }
+
+                Section("Latency by Sample") {
+                    Chart(chartSamples) { sample in
+                        LineMark(
+                            x: .value("Sample", sample.index),
+                            y: .value("ms", sample.latency)
+                        )
+                        .foregroundStyle(.orange)
+                        PointMark(
+                            x: .value("Sample", sample.index),
+                            y: .value("ms", sample.latency)
+                        )
+                        .foregroundStyle(.orange)
+                    }
+                    .frame(height: 200)
+                }
+            }
+
             Section("Timing") {
                 row("Created", run.createdAt.formatted(date: .abbreviated, time: .shortened))
             }
         }
         .navigationTitle("Run Detail")
+    }
+
+    private var chartSamples: [ChartSample] {
+        run.samples
+            .enumerated()
+            .compactMap { index, sample in
+                guard sample.outcome == .success,
+                      sample.downloadMbps != nil || sample.uploadMbps != nil || sample.latencyMilliseconds != nil
+                else { return nil }
+                return ChartSample(
+                    index: index + 1,
+                    download: sample.downloadMbps ?? 0,
+                    upload: sample.uploadMbps ?? 0,
+                    latency: sample.latencyMilliseconds ?? 0
+                )
+            }
     }
 
     private func row(_ label: String, _ value: String) -> some View {
@@ -103,4 +157,12 @@ private extension BenchmarkConfiguration {
     var targetStrategyLabel: String {
         targetStrategy.label
     }
+}
+
+private struct ChartSample: Identifiable {
+    let id = UUID()
+    let index: Int
+    let download: Double
+    let upload: Double
+    let latency: Double
 }

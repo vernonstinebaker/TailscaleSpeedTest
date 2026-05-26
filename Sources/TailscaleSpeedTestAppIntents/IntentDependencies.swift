@@ -26,8 +26,21 @@ public extension IntentDependencies {
         } catch {
             store = InMemoryResultsStore()
         }
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        let repository: ExitNodeRepository
+        if let documentsDirectory = paths.first {
+            let fileURL = documentsDirectory.appendingPathComponent("exit_nodes.json")
+            do {
+                repository = try JSONFileExitNodeRepository(url: fileURL)
+            } catch {
+                repository = InMemoryExitNodeRepository()
+            }
+        } else {
+            repository = InMemoryExitNodeRepository()
+        }
+
         return IntentDependencies(
-            repository: InMemoryExitNodeRepository(),
+            repository: repository,
             runner: URLSessionBenchmarkRunner(),
             store: store
         )

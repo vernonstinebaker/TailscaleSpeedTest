@@ -72,7 +72,8 @@ public struct ExitNodeImportService: Sendable {
             .map { dto in
                 let now = Date()
                 let identifier = ExitNodeIdentifier(rawValue: dto.nodeId ?? dto.id)
-                let displayName = dto.hostname ?? dto.name ?? dto.id
+                let rawDisplayName = dto.hostname ?? dto.name ?? dto.id
+                let displayName = rawDisplayName.components(separatedBy: ".").first ?? rawDisplayName
                 let ip = dto.addresses?.first
                 let deviceRoutes = routes[dto.id]
 

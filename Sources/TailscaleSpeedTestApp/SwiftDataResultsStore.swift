@@ -12,11 +12,18 @@ public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
     }
 
     public func listRuns() async throws -> [BenchmarkRun] {
-        []
+        let batches = try await listBatches()
+        return batches.flatMap(\.runs).sorted { $0.createdAt > $1.createdAt }
     }
 
-    public func run(id _: UUID) async throws -> BenchmarkRun? {
-        nil
+    public func run(id: UUID) async throws -> BenchmarkRun? {
+        let batches = try await listBatches()
+        for batch in batches {
+            if let run = batch.runs.first(where: { $0.id == id }) {
+                return run
+            }
+        }
+        return nil
     }
 
     public func saveRun(_ run: BenchmarkRun) async throws {

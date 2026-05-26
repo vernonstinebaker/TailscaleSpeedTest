@@ -2,62 +2,53 @@ import SwiftUI
 import TailscaleSpeedTestCore
 
 struct RootView: View {
-    private let listModel: ExitNodeListModel
-    private let configModel: BenchmarkConfigModel
-    private let historyModel: ResultsHistoryModel
-    private let runner: BenchmarkRunner
-    private let store: ResultsStore
+    private let dependencies: AppDependencies
     @State private var showingCredentialSettings = false
 
-    init() {
-        let repo = InMemoryExitNodeRepository()
-        let runner = URLSessionBenchmarkRunner()
-        let importService = ExitNodeImportService()
-
-        let store: ResultsStore
-        do {
-            store = try SwiftDataResultsStore()
-        } catch {
-            store = InMemoryResultsStore()
-        }
-        self.store = store
-        self.runner = runner
-        listModel = ExitNodeListModel(
-            repository: repo,
-            importService: importService,
-            apiClient: URLSessionTailscaleAPIClient()
-        )
-        configModel = BenchmarkConfigModel(runner: runner, store: store)
-        historyModel = ResultsHistoryModel(store: store)
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
     }
 
     var body: some View {
         TabView {
             NavigationStack {
-                NodeListView(model: listModel, runner: runner, store: store)
-                    .navigationDestination(for: ExitNode.self) { node in
-                        SingleNodeBenchmarkView(node: node, runner: runner, store: store)
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Settings", systemImage: "gearshape") {
-                                showingCredentialSettings = true
-                            }
-                            .accessibilityIdentifier("settings-button")
+                NodeListView(
+                    model: dependencies.listModel,
+                    runner: dependencies.runner,
+                    store: dependencies.store
+                )
+                .navigationDestination(for: ExitNode.self) { node in
+                    SingleNodeBenchmarkView(
+                        node: node,
+                        runner: dependencies.runner,
+                        store: dependencies.store
+                    )
+                }
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Settings", systemImage: "gearshape") {
+                            showingCredentialSettings = true
                         }
+                        .accessibilityIdentifier("settings-button")
                     }
+                }
             }
             .tabItem {
                 Label("Nodes", systemImage: "network")
             }
 
-            BenchmarkConfigView(model: configModel, listModel: listModel, runner: runner, store: store)
-                .tabItem {
-                    Label("Benchmark", systemImage: "speedometer")
-                }
+            BenchmarkConfigView(
+                model: dependencies.configModel,
+                listModel: dependencies.listModel,
+                runner: dependencies.runner,
+                store: dependencies.store
+            )
+            .tabItem {
+                Label("Benchmark", systemImage: "speedometer")
+            }
 
             NavigationStack {
-                ResultsHistoryView(model: historyModel)
+                ResultsHistoryView(model: dependencies.historyModel)
             }
             .tabItem {
                 Label("History", systemImage: "clock.arrow.circlepath")
@@ -67,21 +58,21 @@ struct RootView: View {
             CredentialSettingsView { settingsModel in
                 let provider = settingsModel.buildTokenProvider()
                 let tailnet = settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
-                listModel.updateCredentials(tokenProvider: provider, tailnet: tailnet)
+                dependencies.listModel.updateCredentials(tokenProvider: provider, tailnet: tailnet)
                 Task {
                     try? await Task.sleep(for: .seconds(0.5))
-                    await listModel.importFromAPI()
+                    await dependencies.listModel.importFromAPI()
                 }
             }
         }
         .onAppear {
             let model = CredentialSettingsModel()
             if model.isConfigured {
-                listModel.updateCredentials(
+                dependencies.listModel.updateCredentials(
                     tokenProvider: model.buildTokenProvider(),
                     tailnet: model.tailnet.isEmpty ? nil : model.tailnet
                 )
-                Task { await listModel.importFromAPI() }
+                Task { await dependencies.listModel.importFromAPI() }
             }
         }
     }

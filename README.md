@@ -8,26 +8,29 @@ This repository is intentionally scaffolded around:
 - an Xcode/XcodeGen application shell for SwiftUI, App Intents, and device testing
 - a detailed product specification and TDD-first implementation plan
 
-## Shortcut Flow
+## Shortcut Flow & Exit Node Switching
 
-TailscaleSpeedTest relies on Tailscale's own Shortcut actions for exit-node switching. The reference Shortcut flow is:
+TailscaleSpeedTest relies on **Tailscale's own Shortcut actions** for exit-node switching (the app never uses private APIs). The official action is **Use Exit Node** (accepts machine name or Tailscale IP — exactly like the `tailscale set --exit-node <ip>` step in the Deno vpnspeedtest reference).
 
-1. **Switch node**: Tailscale Shortcut action "Connect to exit node" with a specific node identifier
-2. **Wait**: Shortcut `Wait` action (recommended: 10 seconds for route propagation)
-3. **Benchmark**: Run this app's "Run Benchmark" intent with the same exit-node identifier
-4. **Repeat**: Loop through nodes to compare, collecting results via Intent output
+The primary in-app experience that parallels the Deno multi-node comparison is the **Guided Batch Benchmark** (Benchmark tab): it walks you through a list of nodes against a fixed external target, records results, and produces a shareable batch summary. Use a switch helper shortcut (below) to make the manual switch step fast and repeatable.
 
-### Creating the Shortcut
+For full Shortcut-driven orchestration (device stays unlocked), combine **Use Exit Node** (Tailscale) + **Wait** + the app's **Run Benchmark** App Intent.
 
-1. Open the Shortcuts app on your iPhone or iPad
-2. Tap `+` to create a new personal automation or shortcut
-3. Add a "Connect to exit node" action from the Tailscale app
-4. Set the exit node identifier (use the Tailscale API device ID or hostname)
-5. Add a `Wait` action with a duration of 10 seconds
-6. Add a "Run Benchmark" action from TailscaleSpeedTest
-7. Set `exitNodeIdentifier` to match step 3, `sampleCount` to 3, `timeout` to 30
-8. Add a "Save result" action or append the output to a Notes file
-9. Optionally add a second `Wait` (5 seconds) and repeat from step 3 with a different node
+See the complete, up-to-date recipe with exact creation steps, variable setup, node ID mapping, and a full orchestrator example:
+
+**→ docs/SwitchToExitNodeShortcut.md**
+
+### Key Contracts (still apply)
+
+- **Stabilization**: After Use Exit Node, wait at least 5 s (recommended 10 s) before benchmarking. Factors: Tailscale version, routes, NAT vs relay.
+- **Device unlock**: Required on iOS for all exit node actions and for the Run Benchmark intent when it performs network work. The shortcut pauses if the device locks.
+- **Node identifiers**:
+  - For **Use Exit Node** (switch): the Tailscale IP (preferred, matches Deno) or machine name stored in the app.
+  - For **Run Benchmark** intent: the exact Exit Node Identifier shown in the app's node detail (usually the stable Tailscale API device ID for imported nodes, or the value you entered manually).
+- **Result handoff**: Run Benchmark returns an IntentBenchmarkOutput with averages, sample counts, and success count. Feed these to Notes, Numbers, Files, or another action.
+- **Fixed-target comparisons**: The app's benchmark intent uses a fixed external target by default (matching the Deno `--fixed` mode for apples-to-apples runs).
+
+The old manual steps have been replaced by the detailed, tested recipe in the new document above. It also covers using the helper directly from the app's Guided Batch prompts.
 
 ### Prerequisites
 

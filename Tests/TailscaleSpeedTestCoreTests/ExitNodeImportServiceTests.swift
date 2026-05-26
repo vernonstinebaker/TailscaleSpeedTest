@@ -96,7 +96,7 @@ func importUsesIdAsFallbackWhenHostnameIsNil() throws {
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes([dto])
     let node = try #require(nodes.first)
-    #expect(node.displayName == "exit.test.ts.net")
+    #expect(node.displayName == "exit")
 }
 
 @Test

@@ -37,9 +37,11 @@ struct BenchmarkConfigView: View {
                     Button("Benchmark All Exit Nodes") {
                         showingOptions = true
                     }
-                    .disabled(availableNodes.isEmpty)
+                    .disabled(availableNodes.isEmpty || ShortcutBatchOrchestrator.shared.phase != .idle)
                     .frame(maxWidth: .infinity)
                 }
+
+                automatedBatchSection
 
                 if let batch = model.currentBatch {
                     Section("Previous Results") {
@@ -75,13 +77,71 @@ struct BenchmarkConfigView: View {
                     nodes: availableNodes,
                     runner: runner,
                     store: store,
-                    sampleCount: model.sampleCount,
-                    timeout: model.timeout
+                    configuration: BenchmarkConfiguration(
+                        targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+                        sampleCount: model.sampleCount,
+                        timeoutInterval: model.timeout
+                    )
                 )
             }
             .overlay {
                 if showingShareSheet {
                     ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var automatedBatchSection: some View {
+        switch ShortcutBatchOrchestrator.shared.phase {
+        case .idle:
+            EmptyView()
+
+        case let .waitingForSwitch(nodeName, current, total):
+            Section("Automated Batch") {
+                HStack {
+                    Text("Switching to \(nodeName)")
+                    Spacer()
+                    Text("\(current)/\(total)")
+                        .foregroundStyle(.secondary)
+                }
+                ProgressView(value: Double(current - 1), total: Double(total))
+                Button("Cancel") {
+                    ShortcutBatchOrchestrator.shared.cancel()
+                }
+                .foregroundStyle(.red)
+            }
+
+        case let .benchmarking(nodeName, current, total):
+            Section("Automated Batch") {
+                HStack {
+                    Text("Benchmarking \(nodeName)")
+                    Spacer()
+                    Text("\(current)/\(total)")
+                        .foregroundStyle(.secondary)
+                }
+                ProgressView(value: Double(current), total: Double(total))
+                Button("Cancel") {
+                    ShortcutBatchOrchestrator.shared.cancel()
+                }
+                .foregroundStyle(.red)
+            }
+
+        case let .complete(batch):
+            Section("Automated Batch Complete") {
+                Text("\(batch.runs.count) node(s) benchmarked")
+                Button("Dismiss") {
+                    ShortcutBatchOrchestrator.shared.phase = .idle
+                }
+            }
+
+        case let .failed(message):
+            Section("Automated Batch Failed") {
+                Text(message)
+                    .foregroundStyle(.red)
+                Button("Dismiss") {
+                    ShortcutBatchOrchestrator.shared.phase = .idle
                 }
             }
         }
@@ -98,9 +158,10 @@ private struct BatchBenchmarkOptionsSheet: View {
     let nodes: [ExitNode]
     let runner: BenchmarkRunner
     let store: ResultsStore
-    let sampleCount: Int
-    let timeout: TimeInterval
+    let configuration: BenchmarkConfiguration
     @Environment(\.dismiss) private var dismiss
+
+    @State private var shortcutName = ShortcutBatchOrchestrator.shared.shortcutName
 
     var body: some View {
         NavigationStack {
@@ -111,33 +172,43 @@ private struct BatchBenchmarkOptionsSheet: View {
                             nodes: nodes,
                             runner: runner,
                             store: store,
-                            sampleCount: sampleCount,
-                            timeout: timeout
+                            sampleCount: configuration.sampleCount,
+                            timeout: configuration.timeoutInterval
                         )
                     } label: {
                         Label("Switch Manually", systemImage: "hand.tap")
                     }
 
                     Button {
-                        openShortcuts()
+                        ShortcutBatchOrchestrator.shared.shortcutName = shortcutName
+                        startAutomatedBatch()
                     } label: {
-                        Label("Use Shortcuts", systemImage: "wand.and.stars")
+                        Label("Automate via Shortcuts", systemImage: "wand.and.stars")
+                    }
+                }
+
+                Section("Shortcuts Configuration") {
+                    HStack {
+                        Text("Shortcut Name")
+                        Spacer()
+                        TextField("Shortcut Name", text: $shortcutName)
+                            .multilineTextAlignment(.trailing)
+                            .disableAutocorrection(true)
+                            .autocapitalization(.none)
                     }
                 }
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("About Shortcuts")
+                        Text("About Shortcuts Automation")
                             .font(.headline)
                         Text(
-                            "Tailscale provides a Shortcuts action that can switch your active exit node. " +
-                                "Create a Shortcut that loops through your exit nodes, switches each one, then runs this app's benchmark action."
+                            "This opens the Shortcuts app for each exit node. " +
+                                "Your Shortcut must switch the exit node and then return to this app. " +
+                                "Keep your device unlocked throughout the process."
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        Text("The manual option lets you switch exit nodes yourself in the Tailscale app, one at a time.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
                 }
@@ -154,8 +225,11 @@ private struct BatchBenchmarkOptionsSheet: View {
         }
     }
 
-    private func openShortcuts() {
-        guard let url = URL(string: "shortcuts://") else { return }
-        UIApplication.shared.open(url)
+    private func startAutomatedBatch() {
+        dismiss()
+        ShortcutBatchOrchestrator.shared.startBatch(
+            nodes: nodes,
+            configuration: configuration
+        )
     }
 }

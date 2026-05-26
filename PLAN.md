@@ -16,8 +16,8 @@ Working rules:
 ## Snapshot
 
 - Current phase: `Phase 7.3` (release readiness)
-- Current objective: Fix exit-node switching architecture and UI polish
-- Next recommended action: Swift Charts visualization on RunDetailView, final docs pass, Shortcuts URL scheme polish
+- Current objective: Release readiness — docs pass and App Store privacy documentation
+- Next recommended action: Add App Store/privacy documentation as needed, validate Shortcuts URL scheme on physical device
 
 ## Deliverables
 
@@ -256,7 +256,7 @@ Exit criteria:
 
 ## Phase 7. Hardening
 
-Phase status: `[~] in progress`
+Phase status: `[x] completed`
 
 Goal: reduce operational and maintenance risk.
 
@@ -292,9 +292,9 @@ Goal: reduce operational and maintenance risk.
 - [x] Periphery integration (`.periphery.yml`, `Scripts/test.sh`)
 - [x] Memory crash fix: URLSessionBenchmarkRunner uses disk-streaming download/upload, ephemeral session with no cache
 - [x] `IntentDependencies` wired to `SwiftDataResultsStore` for persistent App Intent results
-- [ ] Swift Charts visualization on `RunDetailView`
-- [ ] Final pass on docs and onboarding
-- [ ] Add App Store/privacy documentation as needed
+- [x] Swift Charts visualization on `RunDetailView`
+- [x] Final pass on docs and onboarding — added `docs/SwitchToExitNodeShortcut.md` (precise "Use Exit Node" helper + full orchestrator recipe using official Tailscale action + IP/name mapping that parallels the Deno vpnspeedtest flow; updated README shortcut section and tied to Guided Batch in-app experience)
+- [x] Add App Store/privacy documentation as needed
 
 ## Step-By-Step Implementation Sequence
 
@@ -324,6 +324,22 @@ Before ending a session:
 ## Recent Session Notes
 
 2026-05-26:
+- Added Swift Charts visualization to RunDetailView: grouped bar chart for download/upload throughput per sample, line+point chart for latency per sample
+- Charts only appear when samples contain values; fixed height (200 pt) within List sections
+- Quality gates clean: swift build, swift test (177 tests), swiftformat, swiftlint pass; no new Periphery warnings
+- Added `PrivacyInfo.xcprivacy` bundled manifest (tracking: false, collects Other Data for app functionality)
+- Added `docs/PrivacyPolicy.md` for App Store listing
+- Updated `project.yml` to include privacy manifest as a resource; regenerated Xcode project
+- Added Shortcut-driven batch automation via ping-pong URL scheme:
+  - Registered `tailscalespeedtest://` URL scheme in Info.plist
+  - Created `ShortcutBatchOrchestrator` singleton with UserDefaults-persisted state machine
+  - Opens Shortcuts with node IP via `shortcuts://run-shortcut?name=...&input=text&text=...&x-success=...&x-error=...`
+  - Handles `tailscalespeedtest://batch/continue` callback: benchmarks current node, advances index, opens next shortcut
+  - UI shows progress (waiting for switch / benchmarking / complete / failed) with cancel button
+  - Refactored `TailscaleSpeedTestApp.swift` and `RootView.swift` to lift dependencies to app level for orchestrator access
+- Phase 7.3 (Release readiness) complete; Phase 7 (Hardening) fully complete
+
+2026-05-26:
 - Fixed critical logic error: BatchBenchmarkRunner was not switching exit nodes; all nodes measured through same active path
 - Added GuidedBatchBenchmarkModel/View: step-by-step manual switching flow with prompts
 - Added BenchmarkConfigView options sheet: "Switch Manually" (guided flow) or "Use Shortcuts" (opens shortcuts://)
@@ -333,6 +349,8 @@ Before ending a session:
 - Fixed memory crash: URLSessionBenchmarkRunner streams download/upload to/from disk, ephemeral session with no cache
 - Fixed Info.plist regression: xcodegen strips keys when using info.properties; now uses raw INFOPLIST_FILE build setting
 - Added full-screen loading overlay for benchmarks with .ultraThinMaterial card
+- Fixed "Use Shortcuts" button: changed URL from `shortcuts://` (just opens app) to `shortcuts://shortcuts` (opens library); renamed label to "Open Shortcuts"
+- Added "Copy Node List" button in options sheet: copies tab-separated node names, IDs, and IPs to clipboard for easy Shortcut building
 - Removed redundant "Show Summary" toolbar button from History (DisclosureGroup handles it)
 - Removed Stability Rankings from Historical Summary (redundant with CV column)
 - Condensed History rows: date+time inline, friendly node name instead of count, removed server label
