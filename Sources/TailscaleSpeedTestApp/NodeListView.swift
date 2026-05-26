@@ -50,9 +50,6 @@ struct NodeListView: View {
             }
 
         }
-        .task {
-            await model.loadNodes()
-        }
         .overlay(alignment: .top) {
             if let error = model.error {
                 errorBanner(error)

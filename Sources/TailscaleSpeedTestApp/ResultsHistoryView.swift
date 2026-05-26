@@ -27,10 +27,6 @@ struct ResultsHistoryView: View {
                         if showSummary, let summary = model.aggregateSummary {
                             Section("Historical Summary") {
                                 SortableSummaryTable(aggregate: summary)
-                                Button("Share Summary") {
-                                    shareSummary(summary)
-                                }
-                                .frame(maxWidth: .infinity)
                             }
                         }
 
@@ -52,9 +48,18 @@ struct ResultsHistoryView: View {
             }
             .navigationTitle("History")
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(showSummary ? "Hide Summary" : "Show Summary") {
                         showSummary.toggle()
+                    }
+                }
+                if showSummary, let summary = model.aggregateSummary {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            shareSummary(summary)
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
                     }
                 }
             }
@@ -141,14 +146,17 @@ private struct BatchDetailView: View {
                 }
             }
 
-            Section {
-                Button("Share Results") {
-                    shareBatch(batch)
-                }
-                .frame(maxWidth: .infinity)
-            }
         }
         .navigationTitle("Benchmark Run")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    shareBatch(batch)
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            }
+        }
         .navigationDestination(for: BenchmarkRun.self) { run in
             RunDetailView(run: run)
         }

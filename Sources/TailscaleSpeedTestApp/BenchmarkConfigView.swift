@@ -41,13 +41,6 @@ struct BenchmarkConfigView: View {
                     Section("Results") {
                         SortableBatchComparisonTable(batch: batch)
                     }
-
-                    Section {
-                        Button("Share Results") {
-                            shareBatch(batch)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
                 }
 
                 if let error = model.error {
@@ -66,6 +59,17 @@ struct BenchmarkConfigView: View {
                 }
             }
             .navigationTitle("Benchmark")
+            .toolbar {
+                if let batch = model.currentBatch {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            shareBatch(batch)
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
             .task {
                 await listModel.loadNodes()
                 availableNodes = listModel.nodes
