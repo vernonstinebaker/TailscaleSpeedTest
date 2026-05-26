@@ -133,8 +133,8 @@ private struct BatchBenchmarkOptionsSheet: View {
                             "Tailscale provides a Shortcuts action that can switch your active exit node. " +
                                 "Create a Shortcut that loops through your exit nodes, switches each one, then runs this app's benchmark action."
                         )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                         Text("The manual option lets you switch exit nodes yourself in the Tailscale app, one at a time.")
                             .font(.caption)
                             .foregroundStyle(.secondary)

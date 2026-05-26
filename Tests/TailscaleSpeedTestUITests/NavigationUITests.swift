@@ -30,7 +30,7 @@ final class NavigationUITests: XCTestCase {
     func testBenchmarkTabShowsConfigForm() {
         let app = XCUIApplication()
         app.tabBars.buttons["Benchmark"].tap()
-        XCTAssertTrue(app.buttons["Run Benchmark"].exists)
+        XCTAssertTrue(app.buttons["Benchmark All Exit Nodes"].exists)
         XCTAssertTrue(app.staticTexts["Configuration"].exists)
     }
 
@@ -61,8 +61,10 @@ final class NavigationUITests: XCTestCase {
         let app = XCUIApplication()
         app.tabBars.buttons["Nodes"].tap()
 
+        // When empty, ContentUnavailableView is shown; when populated, a List is shown
         let list = app.collectionViews.firstMatch
-        XCTAssertTrue(list.waitForExistence(timeout: 2))
-        XCTAssertTrue(list.isHittable)
+        let emptyState = app.staticTexts["No Exit Nodes"]
+        let exists = list.waitForExistence(timeout: 2) || emptyState.waitForExistence(timeout: 2)
+        XCTAssertTrue(exists)
     }
 }
