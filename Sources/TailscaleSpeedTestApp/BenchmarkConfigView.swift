@@ -75,22 +75,14 @@ struct BenchmarkConfigView: View {
                 availableNodes = listModel.nodes
             }
             .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: shareItems, activities: nil)
+                ShareSheet(items: shareItems)
             }
         }
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        let exporter = BenchmarkExporter()
-        let csvData = exporter.exportBatch(batch, format: .csv)
-        let jsonData = exporter.exportBatch(batch, format: .json)
-
-        let csvURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.csv")
-        let jsonURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.json")
-        try? csvData.write(to: csvURL)
-        try? jsonData.write(to: jsonURL)
-
-        shareItems = [csvURL, jsonURL]
+        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 }

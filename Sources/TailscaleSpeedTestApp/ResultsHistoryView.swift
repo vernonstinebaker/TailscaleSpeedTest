@@ -76,22 +76,14 @@ struct ResultsHistoryView: View {
                 BatchDetailView(batch: batch)
             }
             .sheet(isPresented: $showingShareSheet) {
-                ShareSheet(items: shareItems, activities: nil)
+                ShareSheet(items: shareItems)
             }
         }
     }
 
     private func shareSummary(_ aggregate: BenchmarkBatchAggregate) {
-        let exporter = BenchmarkExporter()
-        let csvData = exporter.exportSummary(aggregate: aggregate, format: .csv)
-        let jsonData = exporter.exportSummary(aggregate: aggregate, format: .json)
-
-        let csvURL = FileManager.default.temporaryDirectory.appendingPathComponent("summary.csv")
-        let jsonURL = FileManager.default.temporaryDirectory.appendingPathComponent("summary.json")
-        try? csvData.write(to: csvURL)
-        try? jsonData.write(to: jsonURL)
-
-        shareItems = [csvURL, jsonURL]
+        guard let url = BenchmarkExporter().writeSummaryCSV(aggregate) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 }
@@ -161,21 +153,13 @@ private struct BatchDetailView: View {
             RunDetailView(run: run)
         }
         .sheet(isPresented: $showingShareSheet) {
-            ShareSheet(items: shareItems, activities: nil)
+            ShareSheet(items: shareItems)
         }
     }
 
     private func shareBatch(_ batch: BenchmarkBatch) {
-        let exporter = BenchmarkExporter()
-        let csvData = exporter.exportBatch(batch, format: .csv)
-        let jsonData = exporter.exportBatch(batch, format: .json)
-
-        let csvURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.csv")
-        let jsonURL = FileManager.default.temporaryDirectory.appendingPathComponent("benchmark.json")
-        try? csvData.write(to: csvURL)
-        try? jsonData.write(to: jsonURL)
-
-        shareItems = [csvURL, jsonURL]
+        guard let url = BenchmarkExporter().writeBatchCSV(batch) else { return }
+        shareItems = [url]
         showingShareSheet = true
     }
 }
