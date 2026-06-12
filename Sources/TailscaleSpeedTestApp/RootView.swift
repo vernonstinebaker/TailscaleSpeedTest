@@ -4,6 +4,7 @@ import TailscaleSpeedTestCore
 struct RootView: View {
     private let dependencies: AppDependencies
     @State private var showingCredentialSettings = false
+    @State private var showingOnboarding = false
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
@@ -65,6 +66,17 @@ struct RootView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingOnboarding) {
+            OnboardingView { settingsModel in
+                let provider = settingsModel.buildTokenProvider()
+                let tailnet = settingsModel.tailnet.isEmpty ? nil : settingsModel.tailnet
+                dependencies.listModel.updateCredentials(tokenProvider: provider, tailnet: tailnet)
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    await dependencies.listModel.importFromAPI()
+                }
+            }
+        }
         .onAppear {
             let model = CredentialSettingsModel()
             if model.isConfigured {
@@ -73,6 +85,8 @@ struct RootView: View {
                     tailnet: model.tailnet.isEmpty ? nil : model.tailnet
                 )
                 Task { await dependencies.listModel.importFromAPI() }
+            } else {
+                showingOnboarding = true
             }
         }
     }
