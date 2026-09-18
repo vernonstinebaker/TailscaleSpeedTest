@@ -1,5 +1,5 @@
 # Xcode and Apple build products
-*.xcodeproj/
+*.xcodeproj/xcuserdata/
 *.xcworkspace/
 DerivedData/
 xcuserdata/

@@ -5,7 +5,7 @@ TailscaleSpeedTest is a planned SwiftUI utility for iPhone and iPad that benchma
 This repository is intentionally scaffolded around:
 - a Swift Package Manager core for testable domain logic
 - a Swift Package Manager benchmark-service executable for the fixed external target
-- an Xcode/XcodeGen application shell for SwiftUI, App Intents, and device testing
+- an Xcode application shell (JSON project format) for SwiftUI, App Intents, and device testing
 - a detailed product specification and TDD-first implementation plan
 
 ## Shortcut Flow & Exit Node Switching
@@ -107,7 +107,6 @@ The app includes XCUI automation tests in `Tests/TailscaleSpeedTestUITests/` cov
 
 Run with Xcode:
 ```bash
-xcodegen generate
 xcodebuild test \
   -project TailscaleSpeedTest.xcodeproj \
   -scheme TailscaleSpeedTest \
@@ -136,8 +135,7 @@ swift test
 swiftformat --lint .
 swiftlint --strict
 
-# Generate Xcode project and run app tests
-xcodegen generate
+# Run app tests
 xcodebuild test \
   -project TailscaleSpeedTest.xcodeproj \
   -scheme TailscaleSpeedTest \

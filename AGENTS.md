@@ -7,7 +7,7 @@ Instructions for AI coding agents working on TailscaleSpeedTest.
 - Product: `TailscaleSpeedTest`
 - Platform focus: iPhone and iPad first
 - UI stack: SwiftUI
-- Development model: Swift Package Manager for core logic, Xcode/XcodeGen for the application shell, App Intents, and UI tests
+- Development model: Swift Package Manager for core logic, Xcode (JSON project format) for the application shell, App Intents, and UI tests
 - Primary goal: compare Tailscale exit node performance on iOS/iPadOS using supported platform automation and first-party app code
 
 ## Product Scope
@@ -41,11 +41,11 @@ When resuming from a broken session:
 
 - `PLAN.md` is the authoritative task tracker and sequencing document
 - `docs/ProductSpecification.md` is the authoritative product behavior document
-- `project.yml` is the authoritative Xcode project definition
+- `TailscaleSpeedTest.xcodeproj/project.xcproj` is the authoritative Xcode project definition (JSON format — edit it directly)
 - `Package.swift` is the authoritative SwiftPM package definition
 - `.periphery.yml` is the authoritative Periphery configuration
 
-Do not edit generated `.xcodeproj` files directly. Regenerate from `project.yml`.
+Edit `project.xcproj` directly (then run `xcprojformatter --update TailscaleSpeedTest.xcodeproj`), or use the `xcodeproj` CLI for settings, targets, and groups. Full reference: the workspace root `AGENTS.md`.
 
 ## Architecture Rules
 
@@ -82,7 +82,7 @@ A task is not done until all of the following are true:
 ### 1. Build succeeds
 
 - `swift build` succeeds for package targets
-- Xcode project generation succeeds
+- `xcodebuild -list -project TailscaleSpeedTest.xcodeproj` parses
 - Xcode app target builds for the intended simulator or device destination
 
 ### 2. Tests pass
@@ -114,10 +114,7 @@ swiftlint --strict
 periphery scan --skip-build
 ```
 
-If XcodeGen is installed:
-
 ```bash
-xcodegen generate
 xcodebuild test \
   -project TailscaleSpeedTest.xcodeproj \
   -scheme TailscaleSpeedTest \
@@ -159,7 +156,6 @@ docs/
 deployment/
   caddy/
 Scripts/
-  generate-xcodeproj.sh
   test.sh
 ```
 
@@ -181,8 +177,6 @@ swift test
 swiftformat --lint .
 swiftlint --strict
 periphery scan --skip-build
-xcodegen generate
-./Scripts/generate-xcodeproj.sh
 ./Scripts/test.sh
 ```
 
@@ -200,3 +194,16 @@ xcodegen generate
 - device may need to be unlocked for Tailscale Shortcut actions
 - benchmark comparisons should default to fixed external-target mode for apples-to-apples runs
 - the fixed benchmark target should be a dedicated public HTTPS host, fronted by Caddy, and must not be measured against itself in the same comparison run
+
+## Skills
+
+Apple-published agent skills are installed in `~/.agents/skills/` (exported from Xcode 27 with `xcrun agent skills export`) and are auto-discovered by OpenCode. Load the relevant skill before working in its area — do not rely on training memory for these topics.
+
+- **`swiftui-whats-new-27`** — SDK 27 SwiftUI changes. **Read before fixing any SwiftUI compile error after an SDK bump** — `@State` became a macro and the obvious fix is wrong (`references/state-macro.md`). Also `reorderable()` drag-to-reorder, `swipeActions()` outside `List`, toolbar overflow/visibility, `sheet(item:)` dialogs, `AsyncImage` caching.
+- **`swiftui-specialist`** — Idiomatic SwiftUI — dataflow, `@Observable` invalidation, Environment/`@Entry`, animation, `ForEach`/`List` row identity, localization, soft-deprecated APIs.
+- **`uikit-app-modernization`** — UIKit multi-window modernization — `UIScreen.main`, `interfaceOrientation`, app/scene lifecycle, safe-area inset updates.
+- **`app-intents-specialist`** — App Intents best practices — `perform()` execution model, entities and queries, `AppEnum`, parameter summaries, donation, localization, App Shortcut phrases.
+- **`app-intents-whats-new-27`** — iOS 26/27 App Intents — `IntentModes`/`supportedModes`, `continueInForeground`, `UndoableIntent`, `requestChoice`, `CancellableIntent`, `LongRunningIntent`, `SnippetIntent`, Visual Intelligence, Spotlight indexing/`IndexedEntityQuery`, `SyncableEntity`, schema adoption, `AppIntentsTesting`.
+- **`device-interaction`** — Verify UI on device or simulator — screenshots, UI hierarchy, touch interactions. Use when asked to confirm a UI change actually works.
+- **`modernize-tests`** — Modernize tests — migrate XCTest to Swift Testing and adopt current patterns (`@Suite`, `@Test`, `#expect`).
+- **`audit-xcode-security-settings`** — Audit and enable Xcode security build settings — compiler warnings, static analyzer checkers, Enhanced Security (pointer authentication, memory tagging, typed allocators, checked pointer arithmetic).
