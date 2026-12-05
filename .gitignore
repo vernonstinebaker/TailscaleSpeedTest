@@ -41,3 +41,7 @@ uitest-results.log
 /tmp/
 .env
 .env.local
+
+# Local signing file — machine-wide, symlinked here; never commit it
+Local.xcconfig
+**/Local.xcconfig

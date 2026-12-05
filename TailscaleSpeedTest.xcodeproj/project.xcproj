@@ -1,8 +1,8 @@
 {
   "default-configuration": "Debug",
   "configurations": [
-    "Debug",
-    "Release",
+    { "name": "Debug", "file": { "anchor": "Config", "relative-path": "Signing.xcconfig" } },
+    { "name": "Release", "file": { "anchor": "Config", "relative-path": "Signing.xcconfig" } },
   ],
   "localizations": {
     "development": "en",
@@ -17,6 +17,7 @@
     },
   ],
   "files": [
+    { "kind": "folder", "path": "Config" },
     {
       "kind": "group",
       "name": "Packages",
@@ -70,9 +71,9 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/TailscaleSpeedTest.app", "id": "7CAF499E3F3D0A174454835A", "index": false },
-        { "path": "<PRODUCTS>/TailscaleSpeedTestTests.xctest", "id": "02C57CB2161C8799B6DF1FD8", "index": false },
-        { "path": "<PRODUCTS>/TailscaleSpeedTestUITests.xctest", "id": "F2E6B10C8D468AC3C75B4C5C", "index": false },
+        { "path": "<PRODUCTS>/TailscaleSpeedTest.app", "id": "7CAF499E3F3D0A174454835A", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/TailscaleSpeedTestTests.xctest", "id": "02C57CB2161C8799B6DF1FD8", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/TailscaleSpeedTestUITests.xctest", "id": "F2E6B10C8D468AC3C75B4C5C", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -97,7 +98,6 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_IDENTITY": "iPhone Developer",
-        "DEVELOPMENT_TEAM": "YOUR_TEAM_ID",
         "GENERATE_INFOPLIST_FILE": "NO",
         "INFOPLIST_FILE": "Sources/TailscaleSpeedTestApp/Info.plist",
         "LD_RUNPATH_SEARCH_PATHS": [
