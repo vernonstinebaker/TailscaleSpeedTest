@@ -5,13 +5,13 @@
 
 | Field | Value |
 |---|---|
-| Status | `in_progress` |
-| Current phase | Phase 4 — Release Build, Device Install & Publishing |
-| Next step | Build iOS Release (`generic/platform=iOS`), verify seal/stamp, install on connected physical devices, push to remote source of truth & mirror, update portfolio |
-| Last verified commit | `633d741` |
+| Status | `done` |
+| Current phase | Complete — Modernized, Verified (5 QA Rounds), Deployed to Physical Devices, Published & Mirrored |
+| Next step | None (optional future: update `Scripts/periphery-isolated.sh` for Swift 6.4 index layout, validate live Shortcuts URL scheme on unlocked device with real tailnet) |
+| Last verified commit | `47d6b67` (Release build deployed to connected physical devices, mirrored to public GitHub, published to portfolio `4b22942`) |
 | Build/Test gate | `swift build && swift test`; `xcodebuild` (iOS Simulator/Device) + `swiftlint --strict` + `swiftformat Sources Tests --lint` |
-| Last verification | 2026-12-30: `swiftformat` 0/85, `swiftlint --strict` 0/85, `swift test` 196/196, 5/5 mutation checks, Round 5 remote iPad Pro 13-inch (M5) + iPhone 17 Pro Max: 5/5 app + 8/8 UI tests passed, 42 screenshots inspected |
-| Files currently dirty | Docs & curated synthetic screenshots (`docs/screenshots/`) |
+| Last verification | 2026-12-30: `swiftformat` 0/85, `swiftlint --strict` 0/85, `swift test` 196/196, 5/5 mutation checks, Round 5 remote iPad Pro 13-inch (M5) + iPhone 17 Pro Max 5/5 app + 8/8 UI tests, Release `generic/platform=iOS` 0 warnings + `codesign --verify --deep --strict` + stamp `2026.12.30 (2026123006, 47d6b67)` installed on connected physical iPad and paired physical iPhone |
+| Files currently dirty | Clean after this ledger commit |
 | Blockers | Local SwiftPM bare cache for `async-http-client` is empty/corrupt; bypassed cleanly with `-clonedSourcePackagesDirPath /tmp/tst-spm-cache -disablePackageRepositoryCache` |
 
 **Status values:** `not_started` · `in_progress` · `blocked` · `phase_complete` · `done`.
@@ -419,7 +419,7 @@ Before ending a session:
 - [x] Keep `README.md`, `DESIGN.md` (if UI app), `ISSUES.md`, `DECISIONS.md`, `PROGRESS.md`, and `NEEDS_HUMAN.md` current
 
 ### Phase 4: Visibility-Compliant Publishing
-- [ ] Push `main` to private self-hosted git source of truth
-- [ ] Create/verify public GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`) and confirm matching HEAD
-- [ ] Update portfolio (`index.html`, `projects/tailscalespeedtest.html`, `assets/`, `data/stats-config.json`, `data/stats.js`) following portfolio rules
+- [x] Push `main` to private self-hosted git source of truth
+- [x] Create/verify public GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`) and confirm matching HEAD
+- [x] Update portfolio (`index.html`, `projects/tailscalespeedtest.html`, `assets/`, `data/stats-config.json`, `data/stats.js`) following portfolio rules
 <!-- FLEET-MODERNIZATION-CHECKLIST-END -->
