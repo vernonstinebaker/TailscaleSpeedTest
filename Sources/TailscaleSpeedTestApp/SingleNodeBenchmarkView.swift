@@ -97,6 +97,7 @@ struct SingleNodeBenchmarkView: View {
                         Text("Benchmark \(node.displayName)")
                             .fontWeight(.semibold)
                     }
+                    .foregroundStyle(model.isRunning ? Color.secondary : AppTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                 }

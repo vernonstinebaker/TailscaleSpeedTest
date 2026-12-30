@@ -48,3 +48,11 @@ Status values: `open` · `fixed` · `deferred` · `wontfix`
 | ISS-033 | Medium | fixed | Visual / CTA | Primary benchmark buttons (`Benchmark All Exit Nodes`, `Benchmark <node>`) looked like plain rows. Upgraded to full-width `.borderedProminent` CTAs. |
 | ISS-034 | Medium | fixed | Layout | SwiftUI `Label` inside `List` stretched icon-text spacing in `NodeRow`, `RunHistoryRow`, and `GuidedBatchBenchmarkView`. Replaced with tight `HStack(spacing:)` chips and added both **Copy Name** and **Copy IP** in Guided Benchmark. |
 | ISS-035 | Medium | fixed | Contrast / A11y | Light-mode `.teal`/`.green`/`.orange` lacked WCAG AA contrast on white. Added adaptive Light/Dark `UIColor` tokens in `AppTheme` (`#0F766E`/`#2DD4BF`, `#0369A1`/`#38BDF8`, `#047857`/`#34D399`, `#B45309`/`#FBBF24`). Separated `History` sections cleanly and hid floating tab bar inside `RunDetailView`. |
+
+## Round 3 Simulator QA Findings (2026-12-30)
+
+| ID | Severity | Status | Area | Summary |
+|---|---|---|---|---|
+| ISS-036 | Medium | fixed | Charts | `Latency by Sample` `AreaMark` filled down to `y=0`, bleeding tint behind the `S1`/`S2`/`S3` x-axis labels. Fixed with `yStart: latencyDomain.lowerBound`, `yEnd:`, and vertical gradient fading to clear. |
+| ISS-037 | Medium | fixed | Contrast | White button label on Dark-mode `#2DD4BF` primary CTAs had low contrast (~1.8:1). Added `AppTheme.onAccent` (`#FFFFFF` Light / `#042F2E` Dark, 10.8:1 contrast). |
+| ISS-038 | Low | fixed | Contrast | `Historical Summary` compact range/CV subline used `.tertiary` which was dim in Dark mode. Upgraded to `.secondary`. |

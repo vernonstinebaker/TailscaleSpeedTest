@@ -124,6 +124,7 @@ struct GuidedBatchBenchmarkView: View {
             } label: {
                 Text("Benchmark This Node")
                     .fontWeight(.semibold)
+                    .foregroundStyle(model.isMeasuring ? Color.secondary : AppTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
             }

@@ -80,6 +80,7 @@ struct BenchmarkConfigView: View {
                         Text("Benchmark All Exit Nodes")
                             .fontWeight(.semibold)
                     }
+                    .foregroundStyle(eligibleNodes.isEmpty ? Color.secondary : AppTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                 }

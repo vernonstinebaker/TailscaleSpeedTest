@@ -55,6 +55,7 @@ struct OnboardingView: View {
                     } label: {
                         Text("Get Started")
                             .font(.headline)
+                            .foregroundStyle(model.isConfigured ? AppTheme.onAccent : Color.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 4)
                     }

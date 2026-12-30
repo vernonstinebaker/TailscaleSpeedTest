@@ -12,6 +12,10 @@ enum AppTheme {
         light: RGB(red: 0.059, green: 0.463, blue: 0.431), // #0F766E
         dark: RGB(red: 0.176, green: 0.831, blue: 0.749) // #2DD4BF
     )
+    static let onAccent = adaptive(
+        light: RGB(red: 1.0, green: 1.0, blue: 1.0), // #FFFFFF on #0F766E (5.4:1)
+        dark: RGB(red: 0.016, green: 0.184, blue: 0.180) // #042F2E on #2DD4BF (10.8:1)
+    )
     static let download = adaptive(
         light: RGB(red: 0.012, green: 0.412, blue: 0.631), // #0369A1
         dark: RGB(red: 0.220, green: 0.741, blue: 0.973) // #38BDF8

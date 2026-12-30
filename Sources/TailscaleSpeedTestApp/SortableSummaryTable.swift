@@ -92,7 +92,7 @@ struct SortableSummaryTable: View {
                         Text(String(format: "Ping CV %.0f%%", stats.latencyCV))
                     }
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                 }
                 if stats.nodeID != sortedStats.last?.nodeID {
                     Divider()

@@ -97,9 +97,16 @@ struct RunDetailView: View {
                     Chart(chartSamples) { sample in
                         AreaMark(
                             x: .value("Sample", sample.label),
-                            y: .value("ms", sample.latency)
+                            yStart: .value("Baseline", latencyDomain.lowerBound),
+                            yEnd: .value("ms", sample.latency)
                         )
-                        .foregroundStyle(AppTheme.latency.opacity(0.16))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [AppTheme.latency.opacity(0.26), AppTheme.latency.opacity(0.02)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
                         .interpolationMethod(.monotone)
                         LineMark(
                             x: .value("Sample", sample.label),
