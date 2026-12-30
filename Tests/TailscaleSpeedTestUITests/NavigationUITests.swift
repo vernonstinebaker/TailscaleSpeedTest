@@ -8,9 +8,9 @@ final class NavigationUITests: XCTestCase {
 
     func testAppLaunchesAndShowsTabs() {
         let app = launchApp()
-        XCTAssertTrue(app.tabBars.buttons["Nodes"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Benchmark"].exists)
-        XCTAssertTrue(app.tabBars.buttons["History"].exists)
+        XCTAssertTrue(tabButton("Nodes", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(tabButton("Benchmark", in: app).exists)
+        XCTAssertTrue(tabButton("History", in: app).exists)
     }
 
     func testNodesTabShowsEmptyStateAndManualAddButton() {
@@ -41,7 +41,7 @@ final class NavigationUITests: XCTestCase {
 
     func testHistoryTabShowsEmptyState() {
         let app = launchApp()
-        let historyTab = app.tabBars.buttons["History"]
+        let historyTab = tabButton("History", in: app)
         XCTAssertTrue(historyTab.waitForExistence(timeout: 5))
         historyTab.tap()
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
@@ -50,7 +50,7 @@ final class NavigationUITests: XCTestCase {
 
     func testBenchmarkTabShowsConfigForm() {
         let app = launchApp()
-        let benchmarkTab = app.tabBars.buttons["Benchmark"]
+        let benchmarkTab = tabButton("Benchmark", in: app)
         XCTAssertTrue(benchmarkTab.waitForExistence(timeout: 5))
         benchmarkTab.tap()
         XCTAssertTrue(app.navigationBars["Benchmark"].waitForExistence(timeout: 5))
@@ -74,7 +74,7 @@ final class NavigationUITests: XCTestCase {
         let app = launchApp(arguments: ["--demo-fixtures"])
         XCTAssertTrue(app.buttons["node-row-exit-north-1"].firstMatch.waitForExistence(timeout: 5))
 
-        let historyTab = app.tabBars.buttons["History"]
+        let historyTab = tabButton("History", in: app)
         XCTAssertTrue(historyTab.waitForExistence(timeout: 5))
         historyTab.tap()
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
@@ -126,7 +126,7 @@ final class NavigationUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Benchmark tab + Options sheet
-        app.tabBars.buttons["Benchmark"].tap()
+        tabButton("Benchmark", in: app).tap()
         XCTAssertTrue(app.navigationBars["Benchmark"].waitForExistence(timeout: 5))
         attachScreenshot("\(prefix)-benchmark", from: app)
         app.buttons["Benchmark All Exit Nodes"].tap()
@@ -139,7 +139,7 @@ final class NavigationUITests: XCTestCase {
         app.buttons["Done"].tap()
 
         // History tab -> Batch Detail -> Run Detail (Swift Charts)
-        app.tabBars.buttons["History"].tap()
+        tabButton("History", in: app).tap()
         XCTAssertTrue(app.staticTexts["Historical Summary"].waitForExistence(timeout: 5))
         attachScreenshot("\(prefix)-history", from: app)
 
@@ -160,6 +160,14 @@ final class NavigationUITests: XCTestCase {
                 attachScreenshot("\(prefix)-run-detail-latency", from: app)
             }
         }
+    }
+
+    private func tabButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        let tabBarItem = app.tabBars.buttons[title].firstMatch
+        if tabBarItem.exists {
+            return tabBarItem
+        }
+        return app.buttons[title].firstMatch
     }
 
     private func attachScreenshot(_ name: String, from app: XCUIApplication) {

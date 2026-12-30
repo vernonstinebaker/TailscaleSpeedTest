@@ -56,3 +56,10 @@ Status values: `open` · `fixed` · `deferred` · `wontfix`
 | ISS-036 | Medium | fixed | Charts | `Latency by Sample` `AreaMark` filled down to `y=0`, bleeding tint behind the `S1`/`S2`/`S3` x-axis labels. Fixed with `yStart: latencyDomain.lowerBound`, `yEnd:`, and vertical gradient fading to clear. |
 | ISS-037 | Medium | fixed | Contrast | White button label on Dark-mode `#2DD4BF` primary CTAs had low contrast (~1.8:1). Added `AppTheme.onAccent` (`#FFFFFF` Light / `#042F2E` Dark, 10.8:1 contrast). |
 | ISS-038 | Low | fixed | Contrast | `Historical Summary` compact range/CV subline used `.tertiary` which was dim in Dark mode. Upgraded to `.secondary`. |
+
+## Round 4 iPad Simulator QA Findings (2026-12-30)
+
+| ID | Severity | Status | Area | Summary |
+|---|---|---|---|---|
+| ISS-039 | Medium | fixed | iPad Layout | Default iPadOS modal `.sheet` height clipped the `About` section in Settings and the auth fields/`Get Started` button in Onboarding. Applied `.presentationSizing(.page)` on both sheets. |
+| ISS-040 | Low | fixed | UI Tests | iPadOS 27 places the floating top pill tab bar outside `app.tabBars`, failing `NavigationUITests` tab lookups. Added `tabButton(_:in:)` fallback to `app.buttons[title].firstMatch`. |

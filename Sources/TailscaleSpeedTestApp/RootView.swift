@@ -69,6 +69,7 @@ struct RootView: View {
             CredentialSettingsView { settingsModel in
                 applyCredentialsAndImport(from: settingsModel)
             }
+            .presentationSizing(.page)
         }
         .sheet(isPresented: $showingOnboarding) {
             OnboardingView(
@@ -80,6 +81,7 @@ struct RootView: View {
                     hasDismissedOnboarding = true
                 }
             )
+            .presentationSizing(.page)
         }
         .task {
             guard !didCheckInitialState else { return }
