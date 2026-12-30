@@ -44,8 +44,30 @@ private var stubSession: URLSession {
     return URLSession(configuration: config)
 }
 
-// swiftlint:disable:next type_body_length
-@Suite(.serialized) struct TailscaleTokenProviderTests {
+private func oauthResponse(statusCode: Int) -> HTTPURLResponse {
+    guard
+        let url = URL(string: "https://api.tailscale.com/api/v2/oauth/token"),
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: statusCode,
+            httpVersion: nil,
+            headerFields: nil
+        ) else
+    {
+        preconditionFailure("Failed to construct static OAuth test response")
+    }
+    return response
+}
+
+private func resetStub() {
+    StubURLProtocol.handler = nil
+    StubURLProtocol.error = nil
+    StubURLProtocol.exchangeCount = 0
+    StubURLProtocol.failFirstAttempts = 0
+}
+
+@Suite(.serialized)
+struct TailscaleTokenProviderTests {
     // MARK: - APIKeyTokenProvider Tests
 
     @Test
@@ -59,7 +81,7 @@ private var stubSession: URLSession {
     func apiKeyProviderReturnsEmptyKey() async throws {
         let provider = APIKeyTokenProvider(apiKey: "")
         let token = try await provider.accessToken()
-        #expect(token == "")
+        #expect(token.isEmpty)
     }
 
     @Test
@@ -75,7 +97,7 @@ private var stubSession: URLSession {
     @Test
     func apiClientWithAPIKeyProviderDelegatesToProtocol() async throws {
         let expected = [
-            TailscaleDeviceDTO(id: "1", nodeId: "n1", name: "node1.ts.net", hostname: "node1"),
+            TailscaleDeviceDTO(id: "1", nodeId: "n1", name: "node1.ts.net", hostname: "node1")
         ]
         let client = StubTailscaleAPIClient(result: .success(expected))
         let provider = APIKeyTokenProvider(apiKey: "tskey-test")
@@ -94,23 +116,9 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderUnauthorizedOnBadCredentials() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data("""
-            {"error":"invalid_client"}
-            """.utf8)
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 401,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            (Data(#"{"error":"invalid_client"}"#.utf8), oauthResponse(statusCode: 401))
         }
 
         let provider = OAuthTokenProvider(
@@ -129,23 +137,10 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderReturnsTokenOnSuccess() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data("""
-            {"access_token":"tskey-oauth-scoped","token_type":"bearer","expires_in":3600}
-            """.utf8)
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            let data = Data(#"{"access_token":"tskey-oauth-scoped","token_type":"bearer","expires_in":3600}"#.utf8)
+            return (data, oauthResponse(statusCode: 200))
         }
 
         let provider = OAuthTokenProvider(
@@ -160,23 +155,10 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderCachesTokenAndDoesNotReExchange() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data("""
-            {"access_token":"tskey-cached","token_type":"bearer","expires_in":3600}
-            """.utf8)
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            let data = Data(#"{"access_token":"tskey-cached","token_type":"bearer","expires_in":3600}"#.utf8)
+            return (data, oauthResponse(statusCode: 200))
         }
 
         let provider = OAuthTokenProvider(
@@ -193,12 +175,7 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderNetworkErrorPropagates() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.failFirstAttempts = 1
         StubURLProtocol.error = URLError(.notConnectedToInternet)
 
@@ -224,27 +201,17 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderBadServerResponse() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data()
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 500,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            (Data(), oauthResponse(statusCode: 500))
         }
 
         let provider = OAuthTokenProvider(
             clientID: "client",
             clientSecret: "secret",
-            session: stubSession
+            session: stubSession,
+            maxRetries: 2,
+            baseDelay: 0.01
         )
 
         do {
@@ -259,21 +226,9 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderRetriesOnNetworkError() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data()
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            (Data(), oauthResponse(statusCode: 200))
         }
         StubURLProtocol.failFirstAttempts = 3
 
@@ -299,23 +254,10 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderSucceedsAfterRetry() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data("""
-            {"access_token":"tskey-after-retry","token_type":"bearer","expires_in":3600}
-            """.utf8)
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            let data = Data(#"{"access_token":"tskey-after-retry","token_type":"bearer","expires_in":3600}"#.utf8)
+            return (data, oauthResponse(statusCode: 200))
         }
         StubURLProtocol.failFirstAttempts = 1
 
@@ -333,23 +275,9 @@ private var stubSession: URLSession {
 
     @Test
     func oAuthProviderDoesNotRetryOnUnauthorized() async throws {
-        defer {
-            StubURLProtocol.handler = nil
-            StubURLProtocol.error = nil
-            StubURLProtocol.exchangeCount = 0
-            StubURLProtocol.failFirstAttempts = 0
-        }
+        defer { resetStub() }
         StubURLProtocol.handler = { _ in
-            let data = Data("""
-            {"error":"invalid_client"}
-            """.utf8)
-            let response = HTTPURLResponse(
-                url: URL(string: "https://api.tailscale.com/api/v2/oauth/token")!,
-                statusCode: 401,
-                httpVersion: nil,
-                headerFields: nil
-            )!
-            return (data, response)
+            (Data(#"{"error":"invalid_client"}"#.utf8), oauthResponse(statusCode: 401))
         }
 
         let provider = OAuthTokenProvider(
@@ -367,5 +295,30 @@ private var stubSession: URLSession {
             #expect(error == .unauthorized)
         }
         #expect(StubURLProtocol.exchangeCount == 1)
+    }
+
+    @Test
+    func oAuthProviderDoesNotRetryOnCancellation() async {
+        defer { resetStub() }
+        StubURLProtocol.failFirstAttempts = 5
+        StubURLProtocol.error = CancellationError()
+
+        let provider = OAuthTokenProvider(
+            clientID: "client",
+            clientSecret: "secret",
+            session: stubSession,
+            maxRetries: 3,
+            baseDelay: 5.0
+        )
+
+        let task = Task {
+            try await provider.accessToken()
+        }
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            try await task.value
+        }
+        #expect(StubURLProtocol.exchangeCount <= 1)
     }
 }

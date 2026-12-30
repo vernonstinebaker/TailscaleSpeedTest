@@ -1,12 +1,16 @@
-import TailscaleSpeedTestCore
-import XCTest
+import Foundation
+@testable import TailscaleSpeedTestCore
+import Testing
 
-final class BenchmarkExporterTests: XCTestCase {
-    private let now = Date()
+@Suite("BenchmarkExporter")
+struct BenchmarkExporterTests {
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
     private let nodeID = ExitNodeIdentifier(rawValue: "test-node")
 
-    func testExportBatchCSVHeaders() {
+    @Test("Export batch CSV writes expected header row")
+    func exportBatchCSVHeaders() {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -18,11 +22,13 @@ final class BenchmarkExporterTests: XCTestCase {
         )
 
         let csv = BenchmarkExporter().exportBatchCSV(batch)
-        XCTAssertTrue(csv.hasPrefix("Node,Download Mbps,Upload Mbps,Ping ms,Test Server,Date"))
+        #expect(csv.hasPrefix("Node,Download Mbps,Upload Mbps,Ping ms,Test Server,Date"))
     }
 
-    func testExportBatchCSVIncludesDisplayName() {
+    @Test("Export batch CSV uses friendly display name")
+    func exportBatchCSVIncludesDisplayName() {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -34,12 +40,14 @@ final class BenchmarkExporterTests: XCTestCase {
         )
 
         let csv = BenchmarkExporter().exportBatchCSV(batch)
-        XCTAssertTrue(csv.contains("Friendly Name"))
-        XCTAssertFalse(csv.contains(nodeID.rawValue))
+        #expect(csv.contains("Friendly Name"))
+        #expect(!csv.contains(nodeID.rawValue))
     }
 
-    func testExportBatchCSVIncludesMetrics() {
+    @Test("Export batch CSV includes formatted metrics and ISO8601 date")
+    func exportBatchCSVIncludesMetrics() {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -52,27 +60,47 @@ final class BenchmarkExporterTests: XCTestCase {
                     download: 100.5,
                     upload: 50.25,
                     latency: 12.3
-                ),
+                )
             ],
             nodeNames: ["node-1": "Node 1"]
         )
 
         let csv = BenchmarkExporter().exportBatchCSV(batch)
         let lines = csv.components(separatedBy: "\n")
-        XCTAssertEqual(lines.count, 2)
+        #expect(lines.count == 2)
 
-        let dataLine = lines[1]
-        let columns = dataLine.components(separatedBy: ",")
-        XCTAssertEqual(columns.count, 6)
-        XCTAssertEqual(columns[0], "Node 1")
-        XCTAssertEqual(columns[1], "100.50")
-        XCTAssertEqual(columns[2], "50.25")
-        XCTAssertEqual(columns[3], "12.30")
-        XCTAssertEqual(columns[4], "benchmark.example.com")
+        let columns = lines[1].components(separatedBy: ",")
+        #expect(columns.count == 6)
+        #expect(columns[0] == "Node 1")
+        #expect(columns[1] == "100.50")
+        #expect(columns[2] == "50.25")
+        #expect(columns[3] == "12.30")
+        #expect(columns[4] == "benchmark.example.com")
+        #expect(columns[5] == "2023-11-14T22:13:20Z")
     }
 
-    func testExportSummaryCSVHeaders() {
+    @Test("Export batch CSV quotes fields containing commas, quotes, or newlines")
+    func exportBatchCSVQuotesSpecialCharacters() {
         let batch = BenchmarkBatch(
+            createdAt: now,
+            testServer: "benchmark.example.com",
+            configuration: BenchmarkConfiguration(
+                targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+                sampleCount: 1,
+                timeoutInterval: 30
+            ),
+            runs: [run(nodeID: nodeID)],
+            nodeNames: [nodeID.rawValue: "NYC, \"East\"\nRack"]
+        )
+
+        let csv = BenchmarkExporter().exportBatchCSV(batch)
+        #expect(csv.contains("\"NYC, \"\"East\"\"\nRack\""))
+    }
+
+    @Test("Export summary CSV writes expected header row")
+    func exportSummaryCSVHeaders() {
+        let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -85,11 +113,14 @@ final class BenchmarkExporterTests: XCTestCase {
 
         let aggregate = BenchmarkBatchAggregate(batch: batch)
         let csv = BenchmarkExporter().exportSummaryCSV(aggregate)
-        XCTAssertTrue(csv.hasPrefix("Node,Avg Download Mbps,Download Range,Download CV %,Avg Upload Mbps,Avg Ping ms,Ping CV %"))
+        let expected = "Node,Avg Download Mbps,Download Range,Download CV %,Avg Upload Mbps,Avg Ping ms,Ping CV %"
+        #expect(csv.hasPrefix(expected))
     }
 
-    func testExportSummaryCSVUsesNodeNames() {
+    @Test("Export summary CSV uses friendly node names and quotes commas")
+    func exportSummaryCSVUsesNodeNames() {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -97,17 +128,19 @@ final class BenchmarkExporterTests: XCTestCase {
                 timeoutInterval: 30
             ),
             runs: [run(nodeID: nodeID, download: 100.0, upload: 50.0, latency: 10.0)],
-            nodeNames: [nodeID.rawValue: "My Node"]
+            nodeNames: [nodeID.rawValue: "West, Region 1"]
         )
 
         let aggregate = BenchmarkBatchAggregate(batch: batch)
-        let csv = BenchmarkExporter().exportSummaryCSV(aggregate, nodeNames: [nodeID.rawValue: "My Node"])
-        XCTAssertTrue(csv.contains("My Node"))
-        XCTAssertFalse(csv.contains(nodeID.rawValue))
+        let csv = BenchmarkExporter().exportSummaryCSV(aggregate, nodeNames: [nodeID.rawValue: "West, Region 1"])
+        #expect(csv.contains("\"West, Region 1\""))
+        #expect(!csv.contains(nodeID.rawValue))
     }
 
-    func testWriteBatchCSVCreatesFile() throws {
+    @Test("Write batch CSV creates readable CSV file")
+    func writeBatchCSVCreatesFile() throws {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -119,14 +152,16 @@ final class BenchmarkExporterTests: XCTestCase {
         )
 
         let exporter = BenchmarkExporter()
-        let url = exporter.writeBatchCSV(batch)
-        XCTAssertNotNil(url)
-        XCTAssertTrue(try FileManager.default.fileExists(atPath: XCTUnwrap(url?.path)))
-        XCTAssertEqual(url?.pathExtension, "csv")
+        let url = try #require(exporter.writeBatchCSV(batch))
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        #expect(url.pathExtension == "csv")
     }
 
-    func testWriteSummaryCSVCreatesFile() throws {
+    @Test("Write summary CSV creates readable CSV file")
+    func writeSummaryCSVCreatesFile() throws {
         let batch = BenchmarkBatch(
+            createdAt: now,
             testServer: "benchmark.example.com",
             configuration: BenchmarkConfiguration(
                 targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -139,10 +174,10 @@ final class BenchmarkExporterTests: XCTestCase {
 
         let aggregate = BenchmarkBatchAggregate(batch: batch)
         let exporter = BenchmarkExporter()
-        let url = exporter.writeSummaryCSV(aggregate)
-        XCTAssertNotNil(url)
-        XCTAssertTrue(try FileManager.default.fileExists(atPath: XCTUnwrap(url?.path)))
-        XCTAssertEqual(url?.pathExtension, "csv")
+        let url = try #require(exporter.writeSummaryCSV(aggregate))
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        #expect(url.pathExtension == "csv")
     }
 
     private func run(
@@ -169,7 +204,7 @@ final class BenchmarkExporterTests: XCTestCase {
                     downloadMbps: download,
                     uploadMbps: upload,
                     outcome: .success
-                ),
+                )
             ],
             verificationState: .verified,
             createdAt: now

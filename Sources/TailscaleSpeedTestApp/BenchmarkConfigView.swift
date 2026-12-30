@@ -1,9 +1,9 @@
 import SwiftUI
 import TailscaleSpeedTestCore
+import UIKit
 
 struct BenchmarkConfigView: View {
     @State private var model: BenchmarkConfigModel
-    @State private var availableNodes: [ExitNode] = []
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
     @State private var showingOptions = false
@@ -19,81 +19,123 @@ struct BenchmarkConfigView: View {
         self.store = store
     }
 
+    private var targetHost: String {
+        UserDefaults.benchmarkHost(from: model.currentServerURL)
+    }
+
+    private var excludedHostNodes: [ExitNode] {
+        guard let url = URL(string: model.currentServerURL) else { return [] }
+        return listModel.nodes.filter { BenchmarkTargetResolver.isNodeMatchingTargetHost($0, targetURL: url) }
+    }
+
+    private var eligibleNodes: [ExitNode] {
+        let excludedIDs = Set(excludedHostNodes.map(\.id))
+        return listModel.nodes.filter { !excludedIDs.contains($0.id) }
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Configuration") {
-                    Stepper("Samples: \(model.sampleCount)", value: $model.sampleCount, in: 1 ... 10)
-                    HStack {
-                        Text("Timeout")
-                        Spacer()
+        Form {
+            Section("Target") {
+                LabeledContent("Server") {
+                    Text(targetHost)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                LabeledContent("Eligible Nodes") {
+                    Text("\(eligibleNodes.count)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                if !excludedHostNodes.isEmpty {
+                    let names = excludedHostNodes.map(\.displayName).joined(separator: ", ")
+                    Label("Excluding benchmark host: \(names)", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Configuration") {
+                Stepper(value: $model.sampleCount, in: 1 ... 10) {
+                    LabeledContent("Samples") {
+                        Text("\(model.sampleCount)")
+                            .monospacedDigit()
+                    }
+                }
+                Stepper(value: $model.timeout, in: 5 ... 120, step: 5) {
+                    LabeledContent("Timeout") {
                         Text("\(Int(model.timeout))s")
-                        Stepper("Timeout", value: $model.timeout, in: 5 ... 120)
-                            .labelsHidden()
-                    }
-                }
-
-                Section {
-                    Button("Benchmark All Exit Nodes") {
-                        showingOptions = true
-                    }
-                    .disabled(availableNodes.isEmpty || ShortcutBatchOrchestrator.shared.phase != .idle)
-                    .frame(maxWidth: .infinity)
-                }
-
-                automatedBatchSection
-
-                if let batch = model.currentBatch {
-                    Section("Previous Results") {
-                        SortableBatchComparisonTable(batch: batch)
-                    }
-                }
-
-                if let error = model.error {
-                    Section("Error") {
-                        Text(error)
-                            .foregroundStyle(.red)
+                            .monospacedDigit()
                     }
                 }
             }
-            .navigationTitle("Benchmark")
-            .toolbar {
-                if let batch = model.currentBatch {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            shareBatch(batch)
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                    }
+
+            Section {
+                Button {
+                    showingOptions = true
+                } label: {
+                    Label("Benchmark All Exit Nodes", systemImage: "speedometer")
+                        .frame(maxWidth: .infinity)
+                }
+                .disabled(eligibleNodes.isEmpty || ShortcutBatchOrchestrator.shared.phase != .idle)
+            } footer: {
+                if listModel.nodes.isEmpty {
+                    Text("Add or import at least one exit node in the Nodes tab to start a benchmark.")
                 }
             }
-            .task {
-                await listModel.loadNodes()
-                availableNodes = listModel.nodes
+
+            automatedBatchSection
+
+            if let batch = model.currentBatch {
+                Section("Previous Results") {
+                    SortableBatchComparisonTable(batch: batch)
+                }
             }
-            .sheet(isPresented: $showingOptions) {
-                BatchBenchmarkOptionsSheet(
-                    nodes: availableNodes,
-                    runner: runner,
-                    store: store,
-                    configuration: BenchmarkConfiguration(
-                        targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
-                        sampleCount: model.sampleCount,
-                        timeoutInterval: model.timeout
-                    )
+
+            if let error = model.error {
+                Section("Error") {
+                    Text(error)
+                        .foregroundStyle(AppTheme.failure)
+                }
+            }
+        }
+        .navigationTitle("Benchmark")
+        .toolbar {
+            if let batch = model.currentBatch {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        shareBatch(batch)
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Share Benchmark CSV")
+                }
+            }
+        }
+        .task {
+            await listModel.loadNodes()
+        }
+        .sheet(isPresented: $showingOptions) {
+            BatchBenchmarkOptionsSheet(
+                nodes: eligibleNodes,
+                runner: runner,
+                store: store,
+                configuration: BenchmarkConfiguration(
+                    targetStrategy: .fixed(identifier: model.currentServerURL),
+                    sampleCount: model.sampleCount,
+                    timeoutInterval: model.timeout
                 )
-            }
-            .overlay {
-                if showingShareSheet {
-                    ShareSheet(items: shareItems, isPresented: $showingShareSheet)
-                }
+            )
+        }
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems, isPresented: $showingShareSheet)
             }
         }
     }
 
-    @ViewBuilder
-    private var automatedBatchSection: some View {
+    @ViewBuilder private var automatedBatchSection: some View {
         switch ShortcutBatchOrchestrator.shared.phase {
         case .idle:
             EmptyView()
@@ -104,13 +146,13 @@ struct BenchmarkConfigView: View {
                     Text("Switching to \(nodeName)")
                     Spacer()
                     Text("\(current)/\(total)")
+                        .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                ProgressView(value: Double(current - 1), total: Double(total))
-                Button("Cancel") {
+                ProgressView(value: Double(max(current - 1, 0)), total: Double(max(total, 1)))
+                Button("Cancel", role: .destructive) {
                     ShortcutBatchOrchestrator.shared.cancel()
                 }
-                .foregroundStyle(.red)
             }
 
         case let .benchmarking(nodeName, current, total):
@@ -119,18 +161,19 @@ struct BenchmarkConfigView: View {
                     Text("Benchmarking \(nodeName)")
                     Spacer()
                     Text("\(current)/\(total)")
+                        .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                ProgressView(value: Double(current), total: Double(total))
-                Button("Cancel") {
+                ProgressView(value: Double(current), total: Double(max(total, 1)))
+                Button("Cancel", role: .destructive) {
                     ShortcutBatchOrchestrator.shared.cancel()
                 }
-                .foregroundStyle(.red)
             }
 
         case let .complete(batch):
             Section("Automated Batch Complete") {
                 Text("\(batch.runs.count) node(s) benchmarked")
+                    .monospacedDigit()
                 Button("Dismiss") {
                     ShortcutBatchOrchestrator.shared.phase = .idle
                 }
@@ -139,7 +182,7 @@ struct BenchmarkConfigView: View {
         case let .failed(message):
             Section("Automated Batch Failed") {
                 Text(message)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AppTheme.failure)
                 Button("Dismiss") {
                     ShortcutBatchOrchestrator.shared.phase = .idle
                 }
@@ -159,9 +202,12 @@ private struct BatchBenchmarkOptionsSheet: View {
     let runner: BenchmarkRunner
     let store: ResultsStore
     let configuration: BenchmarkConfiguration
-    @Environment(\.dismiss) private var dismiss
+
+    @Environment(\.dismiss)
+    private var dismiss
 
     @State private var shortcutName = ShortcutBatchOrchestrator.shared.shortcutName
+    @State private var copiedNodeList = false
 
     var body: some View {
         NavigationStack {
@@ -172,8 +218,7 @@ private struct BatchBenchmarkOptionsSheet: View {
                             nodes: nodes,
                             runner: runner,
                             store: store,
-                            sampleCount: configuration.sampleCount,
-                            timeout: configuration.timeoutInterval
+                            configuration: configuration
                         )
                     } label: {
                         Label("Switch Manually", systemImage: "hand.tap")
@@ -185,6 +230,7 @@ private struct BatchBenchmarkOptionsSheet: View {
                     } label: {
                         Label("Automate via Shortcuts", systemImage: "wand.and.stars")
                     }
+                    .disabled(shortcutName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
                 Section("Shortcuts Configuration") {
@@ -193,8 +239,17 @@ private struct BatchBenchmarkOptionsSheet: View {
                         Spacer()
                         TextField("Shortcut Name", text: $shortcutName)
                             .multilineTextAlignment(.trailing)
-                            .disableAutocorrection(true)
-                            .autocapitalization(.none)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    }
+
+                    Button {
+                        copyNodeList()
+                    } label: {
+                        Label(
+                            copiedNodeList ? "Copied Node List" : "Copy Node List",
+                            systemImage: copiedNodeList ? "checkmark" : "doc.on.doc"
+                        )
                     }
                 }
 
@@ -217,9 +272,7 @@ private struct BatchBenchmarkOptionsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -231,5 +284,13 @@ private struct BatchBenchmarkOptionsSheet: View {
             nodes: nodes,
             configuration: configuration
         )
+    }
+
+    private func copyNodeList() {
+        let lines = nodes.map { node in
+            [node.displayName, node.id.rawValue, node.tailscaleIP ?? ""].joined(separator: "\t")
+        }
+        UIPasteboard.general.string = lines.joined(separator: "\n")
+        copiedNodeList = true
     }
 }

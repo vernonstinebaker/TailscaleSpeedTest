@@ -24,7 +24,10 @@ public final actor JSONFileResultsStore: ResultsStore {
                     runs[run.id] = run
                 }
             } catch {
-                logger.warning("Failed to decode benchmark runs from \(url.lastPathComponent): \(error.localizedDescription). Starting empty.")
+                logger
+                    .warning(
+                        "Failed to decode benchmark runs from \(url.lastPathComponent): \(error.localizedDescription). Starting empty."
+                    )
             }
         }
         if FileManager.default.fileExists(atPath: batchURL.path) {

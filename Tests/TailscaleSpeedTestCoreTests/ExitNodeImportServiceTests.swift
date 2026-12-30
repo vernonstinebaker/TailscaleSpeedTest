@@ -70,12 +70,33 @@ func importSkipsDeviceWithoutAdvertisedExitRoute() {
 @Test
 func importFiltersMultipleDevices() {
     let dtos = [
-        TailscaleDeviceDTO(id: "1", nodeId: "n1", name: "exit1.ts.net", hostname: "exit1",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
-        TailscaleDeviceDTO(id: "2", nodeId: "n2", name: "server.ts.net", hostname: "server",
-                           tags: ["tag:ci"], advertisedRoutes: ["10.0.0.0/16"], enabledRoutes: ["10.0.0.0/16"]),
-        TailscaleDeviceDTO(id: "3", nodeId: "n3", name: "exit2.ts.net", hostname: "exit2",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
+        TailscaleDeviceDTO(
+            id: "1",
+            nodeId: "n1",
+            name: "exit1.ts.net",
+            hostname: "exit1",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        ),
+        TailscaleDeviceDTO(
+            id: "2",
+            nodeId: "n2",
+            name: "server.ts.net",
+            hostname: "server",
+            tags: ["tag:ci"],
+            advertisedRoutes: ["10.0.0.0/16"],
+            enabledRoutes: ["10.0.0.0/16"]
+        ),
+        TailscaleDeviceDTO(
+            id: "3",
+            nodeId: "n3",
+            name: "exit2.ts.net",
+            hostname: "exit2",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        )
     ]
     let service = ExitNodeImportService()
     let nodes = service.mapDTOsToExitNodes(dtos)
@@ -176,8 +197,14 @@ func importAndMergeClearsExistingAndImportsNew() async throws {
     try await repo.saveNode(existingNode)
 
     let dtos = [
-        TailscaleDeviceDTO(id: "1", nodeId: "nImported01", hostname: "imported-node",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
+        TailscaleDeviceDTO(
+            id: "1",
+            nodeId: "nImported01",
+            hostname: "imported-node",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        )
     ]
     let service = ExitNodeImportService()
     try await service.importAndMerge(dtos, routes: [:], into: repo)
@@ -201,8 +228,14 @@ func importReplacesPreviouslyImportedNodeWithSameId() async throws {
     try await repo.saveNode(old)
 
     let dtos = [
-        TailscaleDeviceDTO(id: "1", nodeId: "nImported01", hostname: "new-name",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
+        TailscaleDeviceDTO(
+            id: "1",
+            nodeId: "nImported01",
+            hostname: "new-name",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        )
     ]
     let service = ExitNodeImportService()
     try await service.importAndMerge(dtos, routes: [:], into: repo)
@@ -234,10 +267,22 @@ func importRemovesStaleImportedNodes() async throws {
 func importRoundTripEndToEnd() async throws {
     let repo = InMemoryExitNodeRepository()
     let dtos = [
-        TailscaleDeviceDTO(id: "1", nodeId: "n1", hostname: "exit-one",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
-        TailscaleDeviceDTO(id: "2", nodeId: "n2", hostname: "exit-two",
-                           tags: ["tag:exit-node"], advertisedRoutes: ["0.0.0.0/0"], enabledRoutes: ["0.0.0.0/0"]),
+        TailscaleDeviceDTO(
+            id: "1",
+            nodeId: "n1",
+            hostname: "exit-one",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        ),
+        TailscaleDeviceDTO(
+            id: "2",
+            nodeId: "n2",
+            hostname: "exit-two",
+            tags: ["tag:exit-node"],
+            advertisedRoutes: ["0.0.0.0/0"],
+            enabledRoutes: ["0.0.0.0/0"]
+        )
     ]
     let client = StubTailscaleAPIClient(result: .success(dtos))
     let config = TailscaleAPIConfiguration(tailnet: "test.ts.net", apiKey: "tskey-test")
@@ -274,36 +319,52 @@ func importCandidateFilteringEmptyList() {
 
 @Test
 func isExitNodeCandidateEnabledRoute() {
-    let device = TailscaleDeviceDTO(id: "1", nodeId: "n1", hostname: "exit",
-                                    tags: ["tag:exit-node"],
-                                    advertisedRoutes: ["0.0.0.0/0"],
-                                    enabledRoutes: ["0.0.0.0/0"])
+    let device = TailscaleDeviceDTO(
+        id: "1",
+        nodeId: "n1",
+        hostname: "exit",
+        tags: ["tag:exit-node"],
+        advertisedRoutes: ["0.0.0.0/0"],
+        enabledRoutes: ["0.0.0.0/0"]
+    )
     #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }
 
 @Test
 func isExitNodeCandidateAdvertisedOnly() {
-    let device = TailscaleDeviceDTO(id: "1", nodeId: "n1", hostname: "exit",
-                                    tags: ["tag:exit-node"],
-                                    advertisedRoutes: ["0.0.0.0/0"],
-                                    enabledRoutes: [])
+    let device = TailscaleDeviceDTO(
+        id: "1",
+        nodeId: "n1",
+        hostname: "exit",
+        tags: ["tag:exit-node"],
+        advertisedRoutes: ["0.0.0.0/0"],
+        enabledRoutes: []
+    )
     #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }
 
 @Test
 func isExitNodeCandidateNoRoutes() {
-    let device = TailscaleDeviceDTO(id: "1", nodeId: "n1", hostname: "exit",
-                                    tags: ["tag:exit-node"],
-                                    advertisedRoutes: [],
-                                    enabledRoutes: [])
+    let device = TailscaleDeviceDTO(
+        id: "1",
+        nodeId: "n1",
+        hostname: "exit",
+        tags: ["tag:exit-node"],
+        advertisedRoutes: [],
+        enabledRoutes: []
+    )
     #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }
 
 @Test
 func isExitNodeCandidateSubnetRouterOnly() {
-    let device = TailscaleDeviceDTO(id: "1", nodeId: "n1", hostname: "router",
-                                    tags: ["tag:exit-node"],
-                                    advertisedRoutes: ["10.0.0.0/16"],
-                                    enabledRoutes: ["10.0.0.0/16"])
+    let device = TailscaleDeviceDTO(
+        id: "1",
+        nodeId: "n1",
+        hostname: "router",
+        tags: ["tag:exit-node"],
+        advertisedRoutes: ["10.0.0.0/16"],
+        enabledRoutes: ["10.0.0.0/16"]
+    )
     #expect(ExitNodeImportService.isExitNodeCandidate(device) == true)
 }

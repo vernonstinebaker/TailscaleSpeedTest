@@ -13,7 +13,7 @@ public actor StubBenchmarkRunner: BenchmarkRunner {
     ) async throws -> BenchmarkRun {
         switch stubResult {
         case let .success(run):
-            return run
+            run
         case let .failure(error):
             throw error
         }

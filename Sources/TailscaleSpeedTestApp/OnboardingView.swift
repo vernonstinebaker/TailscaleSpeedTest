@@ -4,71 +4,55 @@ import TailscaleSpeedTestCore
 struct OnboardingView: View {
     @State private var model = CredentialSettingsModel()
     @State private var savedSuccessfully = false
+    @Environment(\.dismiss)
+    private var dismiss
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
     let onSave: (CredentialSettingsModel) -> Void
-    @Environment(\.dismiss) private var dismiss
+    let onSkip: () -> Void
+
+    init(
+        onSave: @escaping (CredentialSettingsModel) -> Void,
+        onSkip: @escaping () -> Void = {}
+    ) {
+        self.onSave = onSave
+        self.onSkip = onSkip
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     VStack(spacing: 12) {
-                        Image(systemName: "network")
-                            .font(.system(size: 56))
-                            .foregroundStyle(.blue)
+                        Image(systemName: "speedometer")
+                            .font(.system(size: 52))
+                            .foregroundStyle(AppTheme.accent)
+                            .accessibilityHidden(true)
                         Text("Tailscale Speed Test")
                             .font(.title2.bold())
-                        Text("Compare exit node performance on your tailnet. Enter your Tailscale API credentials to get started.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                        Text(
+                            "Compare exit node performance across your tailnet. " +
+                                "Connect your Tailscale API credentials or skip to add nodes manually."
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                 }
                 .listRowBackground(Color.clear)
 
-                Section("Tailscale Network") {
-                    TextField("Tailnet name", text: $model.tailnet)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                }
-
-                Section("Benchmark Target") {
-                    TextField("Server URL", text: $model.benchmarkServerURL)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                        .keyboardType(.URL)
-                }
-
-                Section("Authentication") {
-                    Picker("Method", selection: $model.authMethod) {
-                        ForEach(CredentialSettingsModel.AuthMethod.allCases, id: \.self) { method in
-                            Text(method.rawValue).tag(method)
-                        }
-                    }
-
-                    switch model.authMethod {
-                    case .apiKey:
-                        SecureField("API Key (tskey-api-...)", text: $model.apiKey)
-                            .autocapitalization(.none)
-                            .disableAutocorrection(true)
-                    case .oauth:
-                        SecureField("Client ID", text: $model.oauthClientID)
-                            .autocapitalization(.none)
-                            .disableAutocorrection(true)
-                        SecureField("Client Secret", text: $model.oauthClientSecret)
-                            .autocapitalization(.none)
-                            .disableAutocorrection(true)
-                    }
-                }
+                CredentialFormSections(model: model)
 
                 Section {
                     Button {
-                        model.save()
+                        guard model.save() else { return }
                         onSave(model)
                         savedSuccessfully = true
                         Task {
-                            try? await Task.sleep(for: .seconds(0.8))
+                            try? await Task.sleep(for: .seconds(0.6))
                             dismiss()
                         }
                     } label: {
@@ -77,34 +61,47 @@ struct OnboardingView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .disabled(!model.isConfigured)
+
+                    Button("Skip for Now (Manual Mode)") {
+                        onSkip()
+                        dismiss()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Welcome")
             .navigationBarTitleDisplayMode(.inline)
-            .interactiveDismissDisabled()
+            .alert(
+                "Unable to Save Credentials",
+                isPresented: Binding(
+                    get: { model.errorMessage != nil },
+                    set: { if !$0 { model.errorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
             .overlay {
                 if savedSuccessfully {
-                    savedOverlay
-                        .transition(.opacity.animation(.easeInOut(duration: 0.2)))
+                    ZStack {
+                        Color.black.opacity(0.25)
+                            .ignoresSafeArea()
+                        VStack(spacing: 12) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 48))
+                                .foregroundStyle(AppTheme.upload)
+                            Text("Credentials Saved")
+                                .font(.headline)
+                        }
+                        .padding(24)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .transition(reduceMotion ? .identity : .opacity)
                 }
             }
-        }
-    }
-
-    private var savedOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.3)
-                .ignoresSafeArea()
-            VStack(spacing: 12) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.green)
-                Text("Credentials Saved")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-            }
-            .padding(24)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: savedSuccessfully)
         }
     }
 }

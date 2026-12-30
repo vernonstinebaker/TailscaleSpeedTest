@@ -12,14 +12,14 @@ The benchmark host should not be treated as a general-purpose application server
 
 ## Current Deployment Assumption
 
-- `exit-node-1` can host the first benchmark service
-- `exit-node-1` is also one of the available Tailscale exit nodes
-- when `benchmark.example.com` is hosted on `exit-node-1`, `exit-node-1` must not be measured in the same fixed-target run that targets `benchmark.example.com`
-- if `exit-node-1` itself needs to be measured in fixed-target mode, use a second benchmark host on another public machine
+- `exit-node-a` can host the first benchmark service
+- `exit-node-a` is also one of the available Tailscale exit nodes
+- when `benchmark.example.com` is hosted on `exit-node-a`, `exit-node-a` must not be measured in the same fixed-target run that targets `benchmark.example.com`
+- if `exit-node-a` itself needs to be measured in fixed-target mode, use a second benchmark host on another public machine
 
-## Why Not Mattermost Or Vikunja
+## Why A Dedicated Service
 
-Although `exit-node-1` already serves Mattermost and Vikunja over public HTTPS, those services are poor benchmark targets because they introduce:
+General-purpose web applications running on an exit node are poor benchmark targets because they introduce:
 
 - application-level routing and middleware
 - possible authentication behavior
@@ -67,11 +67,11 @@ Behavior:
 
 ### Rule 1
 
-If the fixed benchmark host is deployed on `exit-node-1`, do not include `exit-node-1` in a run that targets `benchmark.example.com`.
+If the fixed benchmark host is deployed on `exit-node-a`, do not include `exit-node-a` in a run that targets `benchmark.example.com`.
 
 ### Rule 2
 
-If the user wants to measure `exit-node-1` in fixed external-target mode, use a second benchmark host on a different public machine.
+If the user wants to measure `exit-node-a` in fixed external-target mode, use a second benchmark host on a different public machine.
 
 ### Rule 3
 
@@ -83,7 +83,6 @@ Example virtual host:
 
 ```caddyfile
 benchmark.example.com {
-    encode zstd gzip
     reverse_proxy 127.0.0.1:9387
 }
 ```
@@ -106,4 +105,4 @@ Potential second host:
 - `benchmark2.example.com`
 
 Use case:
-- benchmarking `exit-node-1` while keeping fixed-target mode valid
+- benchmarking `exit-node-a` while keeping fixed-target mode valid

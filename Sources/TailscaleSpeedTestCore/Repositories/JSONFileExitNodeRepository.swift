@@ -21,7 +21,10 @@ public final actor JSONFileExitNodeRepository: ExitNodeRepository {
                     nodes[node.id] = node
                 }
             } catch {
-                logger.warning("Failed to decode exit nodes from \(url.lastPathComponent): \(error.localizedDescription). Starting empty.")
+                logger
+                    .warning(
+                        "Failed to decode exit nodes from \(url.lastPathComponent): \(error.localizedDescription). Starting empty."
+                    )
             }
         }
     }

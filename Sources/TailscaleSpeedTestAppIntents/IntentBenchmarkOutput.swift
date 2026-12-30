@@ -3,8 +3,8 @@ import Foundation
 import TailscaleSpeedTestCore
 
 struct IntentBenchmarkOutput: AppEntity {
-    nonisolated(unsafe) static var typeDisplayRepresentation: TypeDisplayRepresentation = "Benchmark Result"
-    nonisolated(unsafe) static var defaultQuery = IntentBenchmarkOutputQuery()
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Benchmark Result"
+    static let defaultQuery = IntentBenchmarkOutputQuery()
 
     let id: String
     let nodeIdentifier: String
@@ -16,8 +16,11 @@ struct IntentBenchmarkOutput: AppEntity {
     let timestamp: Date
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(
-            title: "\(nodeIdentifier): ↓\(format(averageDownloadMbps)) ↑\(format(averageUploadMbps)) ⏱\(format(averageLatencyMs))ms" // swiftlint:disable:this line_length
+        let dl = format(averageDownloadMbps)
+        let ul = format(averageUploadMbps)
+        let lat = format(averageLatencyMs)
+        return DisplayRepresentation(
+            title: "\(nodeIdentifier): ↓\(dl) ↑\(ul) ⏱\(lat)ms"
         )
     }
 

@@ -1,126 +1,80 @@
 # Switch to Tailscale Exit Node Shortcut
 
-A reusable iOS/iPadOS Shortcut that switches your device to a Tailscale exit node by name or Tailscale IP. This is the direct equivalent of the `tailscale set --exit-node <ip>` step in the [Deno vpnspeedtest script](https://github.com/example/Deno/vpnspeedtest) (vpnspeedtest.ts in the sibling Deno/vpnspeedtest directory) — the reference implementation for desktop Tailscale exit node benchmarking.
+A reusable iOS/iPadOS Shortcut that switches your device to a Tailscale exit node by machine name or Tailscale IP.
 
 ## Why This Shortcut Exists
 
-- The TailscaleSpeedTest iOS app **cannot** control Tailscale (no private APIs, per product constraints).
+- TailscaleSpeedTest **cannot** control Tailscale directly (no private APIs, per product constraints).
 - Exit node switching is always performed through the official **Tailscale** app's Shortcut actions.
-- The app's **Guided Batch Benchmark** (Benchmark tab) is the primary in-app parallel to the Deno script: it walks you through multiple nodes using the **same fixed external target** for fair comparison, records results in-app, and lets you share a batch summary.
-- This helper makes the "switch" step in the guided flow (or any automation) fast, repeatable, and scriptable.
+- The app's **Guided Batch Benchmark** (Benchmark tab) walks you through multiple nodes against the same fixed external target for apples-to-apples comparisons, records results in-app, and exports a CSV batch summary.
+- This helper makes the switch step fast, repeatable, and scriptable.
 
 ## Official Tailscale Action
 
 **Use Exit Node** (Tailscale category)
 
-- Parameter: Exit Node — accepts the **machine name** or **Tailscale IP address** (text).
+- Parameter: Exit Node — accepts the **machine name** or **Tailscale IP address** (text). In practice, passing the exact short hostname or display name avoids an interactive disambiguation menu.
 - Sensitive action: on iOS you **must unlock the device**.
 - Requires the exit node to already exist in your tailnet.
-- See the full reference: [Tailscale macOS & iOS Shortcuts](https://tailscale.com/docs/features/mac-ios-shortcuts)
-
-This matches the Deno script's preference for using the Tailscale IP for stable switching.
+- Reference: [Tailscale macOS & iOS Shortcuts](https://tailscale.com/docs/features/mac-ios-shortcuts)
 
 ## Create the Helper Shortcut (2–3 minutes)
 
 1. Open the **Shortcuts** app on your iPhone or iPad.
 2. Tap **+** to create a new shortcut.
-3. Tap the title field and name it **Switch to Tailscale Exit Node**.
+3. Name it **Switch Tailscale Exit Node** (matching the name configured in the app's Benchmark Options sheet).
 4. Tap **Add Action**.
-5. Search for **Tailscale** → **Use Exit Node** and add it.
-6. Configure the action:
-   - Tap the **Exit Node** field → choose **Shortcut Input** (or "Ask Each Time" for manual runs).
-7. (Strongly recommended) Add a **Wait** action set to 5–10 seconds immediately after. This gives the network stack time to stabilize (Deno uses 5 s + connectivity polling; the app documents the same 5–10 s window).
-8. (Optional) Add a **Show Notification** titled "Tailscale" with body "Switched to [Exit Node]" (insert the variable).
-9. (Optional) Add **Get Status** (Tailscale) and use the **Exit Node Name** result for confirmation or logging.
+5. Search for **Tailscale** -> **Use Exit Node** and add it.
+6. Tap the **Exit Node** field and choose **Shortcut Input** (or "Ask Each Time" for manual runs).
+7. Add a **Wait** action set to 5–10 seconds immediately after so DNS, routes, and sockets stabilize.
+8. (Optional) Add **Show Notification** titled `Tailscale` with body `Switched to [Exit Node]`.
+9. (Optional) Add **Get Status** (Tailscale) to confirm the active exit node.
 10. Tap **Done**.
 
-### Make it receive input (for calling from other shortcuts or automations)
+### Make it receive input (for calling from the app or automations)
 
-- Tap the **...** menu (top right) → **Details**.
-- Turn on **"Receive [Text] from [Anywhere]"** (or specific sources).
-- Now other shortcuts, personal automations, or the Share Sheet can pass a name/IP directly to this helper.
+- Tap the **...** menu -> **Details**.
+- Turn on **Receive [Text] from [Anywhere]**.
+- The app's `ShortcutBatchOrchestrator` invokes your shortcut via `shortcuts://x-callback-url/run-shortcut`, passing the exit node's `displayName` as text input and returning to `tailscalespeedtest://batch/continue` (or `tailscalespeedtest://batch/error`).
 
-### Quick "ask me" variant (great for Guided Batch)
+## Using It with Guided Batch Benchmark
 
-- Insert **Ask for Text** as the very first action: prompt = "Exit node name or Tailscale IP (copy from app)".
-- Feed the result into **Use Exit Node**.
-- Add the Wait and notification.
-- Add the finished shortcut to your Home Screen, Back Tap, or Control Center for one-tap access.
-
-## How to Use It with the App's Guided Batch Benchmark
-
-1. In TailscaleSpeedTest, go to the **Benchmark** tab and start a Guided Batch (select nodes, sample count, etc.). It uses a fixed external target (`benchmark.example.com`) by default — exactly like the Deno script's `--fixed` mode.
-2. For each node the app prompts you to test:
-   - Note the display name and (if present) the Tailscale IP shown in the prompt.
-   - Run your **Switch to Tailscale Exit Node** shortcut (paste or speak the IP/name).
-   - Wait for the notification or the Wait to finish.
+1. In TailscaleSpeedTest, open the **Benchmark** tab and tap **Benchmark All Exit Nodes**.
+2. Choose **Switch Manually**.
+3. For each node:
+   - Note or copy the display name and (if present) Tailscale IP shown in the prompt.
+   - Switch to that exit node in Tailscale (or run your helper shortcut).
+   - Wait 5–10 seconds for the route to stabilize.
    - Return to TailscaleSpeedTest and tap **Benchmark This Node**.
-3. The app measures download, upload, and latency (multiple samples if configured), records the run, and moves to the next node.
-4. At the end you get a shareable batch summary — the iOS equivalent of the Deno script's results table + history.txt append.
-
-This gives you the full apples-to-apples multi-node comparison experience with a nice UI and persistent history inside the app.
+4. After the final node completes, review the sortable comparison table and share the CSV summary.
 
 ## Building a Full Shortcut-Driven Batch Orchestrator (Advanced)
 
-If you want a completely hands-off run (device stays unlocked the whole time), you can build a larger shortcut that never opens the SpeedTest app UI:
+If you want a hands-off run (keeping the device unlocked):
 
-- Capture original exit node with **Get Status**.
-- Use **Repeat with Each** (or Choose from Menu for 3–5 nodes) over your curated list.
-- For each entry you need:
-  - `switchTarget` — IP or name for **Use Exit Node** (prefer IP, like Deno).
-  - `benchmarkID` — the exact **Exit Node Identifier** string from the SpeedTest app's node detail view (this is the stable ID the `Run Benchmark` intent requires; it is usually the Tailscale API device ID for imported nodes).
-- Inside the loop:
-  1. **Use Exit Node** (Tailscale) with `switchTarget`.
-  2. **Wait** 10 seconds.
-  3. **Run Benchmark** (TailscaleSpeedTest) — pass `exitNodeIdentifier` = `benchmarkID`, `sampleCount` = 3 or 5, `timeout` = 30.
-  4. The action returns an **IntentBenchmarkOutput** object with `averageDownloadMbps`, `averageUploadMbps`, `averageLatencyMs`, `successCount`, `nodeIdentifier`, `timestamp`, etc.
-  5. Append the values + node name to a Note, a Numbers spreadsheet, a JSON file, or a Data Jar, etc.
-- After the loop (in a `Finally` or after the Repeat), optionally restore the original exit node with another **Use Exit Node** or **Stop Using Exit Node**.
-
-**Tips**
-- Test with a single node first.
-- The app's `Run Benchmark` intent always uses the fixed external target configured in the app for that run — perfect for comparison.
-- All nodes you reference must already exist in the SpeedTest app's list (via Tailscale API import or manual entry).
-- Device unlock is required for every sensitive Tailscale action and for the app intent when it performs network work.
+1. Capture the original exit node with **Get Status**.
+2. Loop with **Repeat with Each** over your node list.
+3. For each node:
+   - **Use Exit Node** (Tailscale) with `displayName` (preferred to avoid selection popups) or Tailscale IP.
+   - **Wait** 10 seconds.
+   - **Run Benchmark** (TailscaleSpeedTest) with `exitNodeIdentifier`, `sampleCount` (e.g., 3), and `timeout` (e.g., 30).
+   - Record the returned `IntentBenchmarkOutput` fields (`averageDownloadMbps`, `averageUploadMbps`, `averageLatencyMs`, `successCount`, `nodeIdentifier`, `timestamp`).
+4. Restore the original exit node with **Use Exit Node** or **Stop Using Exit Node**.
 
 ## Node Identity Cheat Sheet
 
-| Purpose              | Value to use                          | Where to get it in the app                  |
-|----------------------|---------------------------------------|---------------------------------------------|
-| Switching            | Tailscale IP (preferred) or name     | Node list or detail (IP column if stored)   |
-| Run Benchmark intent | Exit Node Identifier (stable ID)     | Node detail view (the identifier field)     |
+| Purpose | Value to use | Where to get it in the app |
+|---|---|---|
+| Switching (`Use Exit Node`) | Display name (exact match) or Tailscale IP | Node list or detail view |
+| `Run Benchmark` intent | Exit Node Identifier (stable ID; display name fallback supported) | Node detail view |
 
-When you import nodes via the app's credential settings, the stable identifier is the `nodeId` or `id` from the Tailscale Admin API (`/api/v2/devices`). This is what the intent and `RunBenchmarkUseCase` use for lookup.
+## Persistence & App Intents
 
-## Relation to Deno vpnspeedtest
-
-The Deno script (vpnspeedtest.ts):
-
-- Discovers exit nodes via `tailscale status --json` (peers with `ExitNodeOption`).
-- Switches with `tailscale set --exit-node <ip>`.
-- Waits 5 s + polls connectivity (ping 1.1.1.1 + google.com).
-- Runs `speedtest` CLI (optionally locked to one server ID for `--fixed` comparisons).
-- Restores the original exit node on exit.
-- Writes 
-
-### 4. Persistent Storage for App Intents
-* **Problem**: The application previously used an `InMemoryExitNodeRepository` for exit nodes in both the main app and `IntentDependencies` (used by App Intents). This had two fatal bugs:
-  1. All imported/manual exit nodes were lost when the app was closed or restarted.
-  2. The App Intents extension runs in a separate execution context, so its in-memory repository was completely empty. Whenever a Shortcut called the `Run Benchmark` intent, it would fail with `RunBenchmarkError.nodeNotFound`.
-* **Fix**: Migrated both `TailscaleSpeedTestApp` and `IntentDependencies` to the persistent `JSONFileExitNodeRepository` pointing to the same shared document path (`exit_nodes.json`). Now, all imported nodes persist across app restarts and are fully accessible by App Intents when triggered from Shortcuts!
-
-### 5. Automatic Matching of Exit Nodes (No Selection Prompt)
-* **Problem**: The app previously passed the node's **Tailscale IP address** as text input to your shortcut. While the IP is unique, the official Tailscale "Use exit node" Shortcut action expects the node's **hostname or display name** (e.g., `exit-node-1`, `exit-node-4`, `exit-node-5`). Because it was passed an IP address it could not match in the exit node list, it prompted you with a popup menu asking "Which exit node would you like to use?".
-* **Fix**: Modified `ShortcutBatchOrchestrator` to pass the exit node's `displayName` (e.g. `exit-node-1` or `exit-node-4`) instead of its IP. When passed the exact name of the exit node, the Tailscale Shortcut action matches it automatically and switches immediately without displaying a popup!
-
----to-apples" guarantee the Deno `--fixed` flag provides.
+Both the app and `RunBenchmarkIntent` share `exit_nodes.json` in the app's Documents directory and `SwiftDataResultsStore` for benchmark batches, so imported/manual nodes and recorded runs persist across launches and are visible to Shortcuts.
 
 ## Further Reading
 
-- Official Tailscale Shortcuts documentation (required unlock on iOS, full action list): https://tailscale.com/docs/features/mac-ios-shortcuts
-- TailscaleSpeedTest README (Shortcut Flow, stabilization contract, result handoff from the intent)
-- `docs/ProductSpecification.md` (FR6, Shortcut-orchestrated run scenarios)
-- `PLAN.md` (Phase 4 & 6 — App Intent contract and end-to-end automation flow)
-- The Deno reference: `vpnspeedtest.ts` in the sibling Deno/vpnspeedtest directory
-
-With this helper (and the guided batch already in the app), you have a complete, supported path on iOS/iPadOS that parallels the desktop Deno workflow without ever using private APIs.
+- [Tailscale Shortcuts documentation](https://tailscale.com/docs/features/mac-ios-shortcuts)
+- `docs/ProductSpecification.md` (FR6)
+- `docs/BenchmarkHost.md`
+- `README.md`

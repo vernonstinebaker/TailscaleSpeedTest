@@ -6,10 +6,10 @@ public struct BatchBenchmarkRunner: Sendable {
 
     public init(
         runner: BenchmarkRunner,
-        excludedHostnames: Set<String> = ["exit-node-1"]
+        excludedHostnames: Set<String> = []
     ) {
         self.runner = runner
-        self.excludedHostnames = excludedHostnames
+        self.excludedHostnames = Set(excludedHostnames.map { $0.lowercased() })
     }
 
     public func runBatch(
@@ -17,18 +17,35 @@ public struct BatchBenchmarkRunner: Sendable {
         configuration: BenchmarkConfiguration,
         testServer: String
     ) async -> BenchmarkBatch {
-        let eligibleNodes = nodes.filter { !excludedHostnames.contains($0.displayName.lowercased()) }
+        let targetURL: URL? = {
+            if case let .fixed(identifier) = configuration.targetStrategy {
+                return URL(string: identifier)
+            }
+            return nil
+        }()
+
+        let eligibleNodes = nodes.filter { node in
+            if excludedHostnames.contains(node.displayName.lowercased()) {
+                return false
+            }
+            if let targetURL, BenchmarkTargetResolver.isNodeMatchingTargetHost(node, targetURL: targetURL) {
+                return false
+            }
+            return true
+        }
 
         var runs: [BenchmarkRun] = []
         for node in eligibleNodes {
+            if Task.isCancelled { break }
             do {
                 let run = try await runner.runBenchmark(
                     for: node.id,
                     configuration: configuration
                 )
                 runs.append(run)
+            } catch is CancellationError {
+                break
             } catch {
-                // Record a failed run so the user sees the node in results
                 let failedSample = BenchmarkSample(
                     exitNodeID: node.id,
                     targetIdentifier: testServer,

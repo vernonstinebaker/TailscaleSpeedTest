@@ -1,17 +1,19 @@
 import SwiftUI
 import TailscaleSpeedTestCore
+import UIKit
 
 struct GuidedBatchBenchmarkView: View {
     @State private var model: GuidedBatchBenchmarkModel
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
+    @State private var copiedTarget: String?
 
-    init(nodes: [ExitNode], runner: BenchmarkRunner, store: ResultsStore, sampleCount: Int, timeout: TimeInterval) {
-        let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
-            sampleCount: max(sampleCount, 1),
-            timeoutInterval: max(timeout, 1)
-        )
+    init(
+        nodes: [ExitNode],
+        runner: BenchmarkRunner,
+        store: ResultsStore,
+        configuration: BenchmarkConfiguration
+    ) {
         _model = State(initialValue: GuidedBatchBenchmarkModel(
             nodes: nodes,
             runner: runner,
@@ -21,43 +23,53 @@ struct GuidedBatchBenchmarkView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                switch model.step {
-                case .idle:
-                    idleSection
-                case let .prompt(node, index, total):
-                    promptSection(node: node, index: index, total: total)
-                case let .measuring(node):
-                    measuringSection(node: node)
-                case let .nodeComplete(node, run):
-                    nodeCompleteSection(node: node, run: run)
-                case let .allComplete(batch):
-                    allCompleteSection(batch: batch)
-                case let .error(node, message):
-                    errorSection(node: node, message: message)
-                }
+        Form {
+            switch model.step {
+            case .idle:
+                idleSection
+            case let .prompt(node, index, total):
+                promptSection(node: node, index: index, total: total)
+            case let .measuring(node):
+                measuringSection(node: node)
+            case let .nodeComplete(node, run):
+                nodeCompleteSection(node: node, run: run)
+            case let .allComplete(batch):
+                allCompleteSection(batch: batch)
+            case let .error(node, message):
+                errorSection(node: node, message: message)
             }
-            .navigationTitle("Guided Benchmark")
-            .toolbar {
-                if case let .allComplete(batch) = model.step {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            shareBatch(batch)
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                    }
-                }
-            }
-            .overlay {
-                if showingShareSheet {
-                    ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+
+            if let saveError = model.saveError {
+                Section("Save Warning") {
+                    Text(saveError)
+                        .foregroundStyle(AppTheme.failure)
+                        .font(.footnote)
                 }
             }
         }
+        .navigationTitle("Guided Benchmark")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if case let .allComplete(batch) = model.step {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        shareBatch(batch)
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Share Batch CSV")
+                }
+            }
+        }
+        .overlay {
+            if showingShareSheet {
+                ShareSheet(items: shareItems, isPresented: $showingShareSheet)
+            }
+        }
         .onAppear {
-            model.start()
+            if case .idle = model.step {
+                model.start()
+            }
         }
     }
 
@@ -71,17 +83,19 @@ struct GuidedBatchBenchmarkView: View {
 
     private func promptSection(node: ExitNode, index: Int, total: Int) -> some View {
         Section("Step \(index) of \(total)") {
-            VStack(alignment: .leading, spacing: 12) {
+            ProgressView(value: Double(max(index - 1, 0)), total: Double(max(total, 1)))
+                .tint(AppTheme.accent)
+
+            VStack(alignment: .leading, spacing: 10) {
                 Text(node.displayName)
                     .font(.headline)
                 if let ip = node.tailscaleIP {
                     Text(ip)
-                        .font(.caption)
+                        .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                 }
-                Divider()
                 Label(
-                    "Open the Tailscale app and switch to this exit node.",
+                    "Switch to this exit node in the Tailscale app, wait 5–10 seconds, then benchmark.",
                     systemImage: "arrow.up.forward.app"
                 )
                 .font(.subheadline)
@@ -89,13 +103,28 @@ struct GuidedBatchBenchmarkView: View {
             }
             .padding(.vertical, 4)
 
-            Button("Benchmark This Node") {
-                Task { await model.measureCurrentNode() }
+            Button {
+                UIPasteboard.general.string = node.displayName
+                copiedTarget = node.displayName
+            } label: {
+                Label(
+                    copiedTarget == node.displayName ? "Copied \(node.displayName)" : "Copy Node Name",
+                    systemImage: copiedTarget == node.displayName ? "checkmark" : "doc.on.doc"
+                )
             }
+
+            Button {
+                copiedTarget = nil
+                Task { await model.measureCurrentNode() }
+            } label: {
+                Text("Benchmark This Node")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
             .disabled(model.isMeasuring)
-            .frame(maxWidth: .infinity)
 
             Button("Skip This Node") {
+                copiedTarget = nil
                 model.skipNode()
             }
             .frame(maxWidth: .infinity)
@@ -111,7 +140,7 @@ struct GuidedBatchBenchmarkView: View {
                 Text("Running benchmark...")
                     .font(.headline)
             }
-            .padding(32)
+            .padding(28)
             .frame(maxWidth: .infinity)
         }
     }
@@ -119,9 +148,21 @@ struct GuidedBatchBenchmarkView: View {
     private func nodeCompleteSection(node: ExitNode, run: BenchmarkRun) -> some View {
         Section("Results for \(node.displayName)") {
             let agg = run.aggregate
-            LabeledContent("Download", value: formatMbps(agg.averageDownloadMbps))
-            LabeledContent("Upload", value: formatMbps(agg.averageUploadMbps))
-            LabeledContent("Ping", value: formatMs(agg.averageLatencyMs))
+            LabeledContent("Download") {
+                Text(formatMbps(agg.averageDownloadMbps))
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.download)
+            }
+            LabeledContent("Upload") {
+                Text(formatMbps(agg.averageUploadMbps))
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.upload)
+            }
+            LabeledContent("Ping") {
+                Text(formatMs(agg.averageLatencyMs))
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.latency)
+            }
 
             Button("Next Node") {
                 model.nextNode()
@@ -132,27 +173,35 @@ struct GuidedBatchBenchmarkView: View {
 
     private func allCompleteSection(batch: BenchmarkBatch) -> some View {
         Section("All Results") {
-            SortableBatchComparisonTable(batch: batch)
+            if batch.runs.isEmpty {
+                ContentUnavailableView(
+                    "No Nodes Benchmarked",
+                    systemImage: "speedometer",
+                    description: Text("All nodes were skipped.")
+                )
+            } else {
+                SortableBatchComparisonTable(batch: batch)
+            }
         }
     }
 
     private func errorSection(node: ExitNode, message: String) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Failed to benchmark \(node.displayName)")
                     .font(.headline)
                 Text(message)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AppTheme.failure)
             }
             .padding(.vertical, 4)
 
             Button("Retry This Node") {
-                Task { await model.measureCurrentNode() }
+                Task { await model.retryCurrentNode() }
             }
             .frame(maxWidth: .infinity)
 
             Button("Skip This Node") {
-                model.skipNode()
+                model.skipAfterError()
             }
             .frame(maxWidth: .infinity)
             .foregroundStyle(.secondary)

@@ -69,7 +69,7 @@ func listModelImportPopulatesNodes() async {
             tags: ["tag:exit-node"],
             advertisedRoutes: ["0.0.0.0/0"],
             enabledRoutes: ["0.0.0.0/0"]
-        ),
+        )
     ]
     let client = StubTailscaleAPIClient(result: .success(devices))
     let importService = ExitNodeImportService()
@@ -126,4 +126,49 @@ func listModelImportSetsErrorOnFailure() async {
     await model.importFromAPI()
     #expect(model.nodes.isEmpty)
     #expect(model.error != nil)
+}
+
+@MainActor
+@Test
+func listModelPassesConfiguredTailnetAndSupportsManualCRUD() async throws {
+    actor CapturingClient: TailscaleAPIClient {
+        private(set) var capturedTailnet: String?
+
+        func fetchDevices(tailnet: String, apiKey _: String) async throws -> [TailscaleDeviceDTO] {
+            capturedTailnet = tailnet
+            return []
+        }
+    }
+
+    let repo = InMemoryExitNodeRepository()
+    let client = CapturingClient()
+    let model = ExitNodeListModel(
+        repository: repo,
+        importService: ExitNodeImportService(),
+        apiClient: client,
+        tokenProvider: StubTokenProvider(token: "test-key"),
+        tailnet: "example.ts.net"
+    )
+
+    await model.importFromAPI()
+    #expect(await client.capturedTailnet == "example.ts.net")
+
+    let manual = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "manual-east"),
+        displayName: "East Exit",
+        tailscaleIP: "100.64.0.10",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+    try await model.addManualNode(manual)
+    #expect(model.nodes.count == 1)
+
+    var edited = manual
+    edited.displayName = "East Exit Renamed"
+    try await model.updateManualNode(edited)
+    #expect(model.nodes.first?.displayName == "East Exit Renamed")
+
+    await model.deleteNode(id: manual.id)
+    #expect(model.nodes.isEmpty)
 }

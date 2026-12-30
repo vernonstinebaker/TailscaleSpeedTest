@@ -11,13 +11,20 @@ public class BenchmarkConfigModel {
 
     private let runner: BenchmarkRunner
     private let store: ResultsStore
+    private let serverURLProvider: @MainActor () -> String
 
     public init(
         runner: BenchmarkRunner,
-        store: ResultsStore
+        store: ResultsStore,
+        serverURLProvider: @escaping @MainActor () -> String = { UserDefaults.benchmarkServerURL }
     ) {
         self.runner = runner
         self.store = store
+        self.serverURLProvider = serverURLProvider
+    }
+
+    public var currentServerURL: String {
+        serverURLProvider()
     }
 
     public func runBatch(nodes: [ExitNode]) async {
@@ -25,14 +32,15 @@ public class BenchmarkConfigModel {
         error = nil
         currentBatch = nil
 
+        let serverURL = serverURLProvider()
         let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
+            targetStrategy: .fixed(identifier: serverURL),
             sampleCount: max(sampleCount, 1),
             timeoutInterval: max(timeout, 1)
         )
 
         let batchRunner = BatchBenchmarkRunner(runner: runner)
-        let serverHost = URL(string: UserDefaults.benchmarkServerURL)?.host ?? UserDefaults.benchmarkServerURL
+        let serverHost = UserDefaults.benchmarkHost(from: serverURL)
         let batch = await batchRunner.runBatch(
             nodes: nodes,
             configuration: configuration,
@@ -53,15 +61,16 @@ public class BenchmarkConfigModel {
         error = nil
         currentBatch = nil
 
+        let serverURL = serverURLProvider()
         let configuration = BenchmarkConfiguration(
-            targetStrategy: .fixed(identifier: UserDefaults.benchmarkServerURL),
+            targetStrategy: .fixed(identifier: serverURL),
             sampleCount: max(sampleCount, 1),
             timeoutInterval: max(timeout, 1)
         )
 
         do {
             let run = try await runner.runBenchmark(for: node.id, configuration: configuration)
-            let serverHost = URL(string: UserDefaults.benchmarkServerURL)?.host ?? UserDefaults.benchmarkServerURL
+            let serverHost = UserDefaults.benchmarkHost(from: serverURL)
             let batch = BenchmarkBatch(
                 testServer: serverHost,
                 configuration: configuration,
@@ -70,6 +79,8 @@ public class BenchmarkConfigModel {
             )
             try await store.saveBatch(batch)
             currentBatch = batch
+        } catch is CancellationError {
+            // Cancelled by caller; leave error empty.
         } catch {
             self.error = error.localizedDescription
         }

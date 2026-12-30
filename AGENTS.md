@@ -109,16 +109,16 @@ Run these before completing a meaningful phase:
 ```bash
 swift build
 swift test
-swiftformat --lint .
+swiftformat Sources Tests --lint
 swiftlint --strict
-periphery scan --skip-build
+make dead-code
 ```
 
 ```bash
 xcodebuild test \
   -project TailscaleSpeedTest.xcodeproj \
   -scheme TailscaleSpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'
 ```
 
 ### 5. Documentation is updated
@@ -174,9 +174,9 @@ If the session is interrupted:
 ```bash
 swift build
 swift test
-swiftformat --lint .
+swiftformat Sources Tests --lint
 swiftlint --strict
-periphery scan --skip-build
+make dead-code
 ./Scripts/test.sh
 ```
 
@@ -207,3 +207,38 @@ Apple-published agent skills are installed in `~/.agents/skills/` (exported from
 - **`device-interaction`** — Verify UI on device or simulator — screenshots, UI hierarchy, touch interactions. Use when asked to confirm a UI change actually works.
 - **`modernize-tests`** — Modernize tests — migrate XCTest to Swift Testing and adopt current patterns (`@Suite`, `@Test`, `#expect`).
 - **`audit-xcode-security-settings`** — Audit and enable Xcode security build settings — compiler warnings, static analyzer checkers, Enhanced Security (pointer authentication, memory tagging, typed allocators, checked pointer arithmetic).
+
+
+<!-- FLEET-STANDARDS-BEGIN -->
+## Fleet Standards & Alignment (2026-12-29)
+
+Reference repositories: `~/Programming/Swift/AGENTS.md`, `~/Programming/Swift/LLMChat`, `~/Programming/Swift/llmserverplus`, `~/Programming/Swift/Stationhouse`, and `~/Programming/Swift/fleet-docs`.
+
+### Visibility & Privacy
+- **Visibility tier:** Public + Portfolio-eligible (verify Gitea → GitHub mirror; add to portfolio if ready)
+- **Source of truth:** Gitea (`git-server`) with GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`).
+- **Portfolio:** Eligible for `~/Programming/Websites/portfolio` — follow `portfolio/AGENTS.md` and `portfolio/PLAN.md` (use synthetic fixtures only, never expose private hostnames/IPs/Gitea/local paths).
+- **License:** MIT (add `LICENSE` if missing and no upstream conflict).
+- **Redaction:** Never expose private hostnames, LAN/Tailscale IPs, team IDs, tokens, or personal paths.
+- **Current remotes:** `git@git.example.com:example/TailscaleSpeedTest.git`
+
+### Skills to Consult
+Load the relevant skills from `~/.agents/skills/` before editing code or tests:
+`swiftui-specialist`, `swiftui-whats-new-27`, `modernize-tests`, `audit-xcode-security-settings`, `device-interaction`, `llmchat-mac-settings-ui` (for macOS Settings screens).
+
+### Architecture & Code Style
+- **Swift 6 strict concurrency**; target SDK 27 / current macOS & iOS deployment targets where feasible.
+- **State management:** `@MainActor @Observable` (avoid `ObservableObject` and Combine for new/migrated state).
+- **UI-free core logic:** Keep reusable parsers, models, networking, and DTOs Foundation-only (e.g., `<App>Kit` SwiftPM library) with zero SwiftUI/UIKit imports.
+- **Testing:** Prefer **Swift Testing** (`@Suite`, `@Test`, `#expect`) following a strict TDD loop (Red → Green → Refactor) plus mutation checks on critical invariants.
+- **Lint & format:** Match sibling Swift repos with `.swiftlint.yml` (`swiftlint --strict`) and `.swiftformat` (`swiftformat --lint`). One primary type per file; no force-unwraps in production code.
+- **Authoritative plan:** Keep `PLAN.md` (including its Session Recovery & Status Ledger) updated at every milestone.
+- **UI testing & screenshots:** Skip macOS/iOS UI tests (`*UITests` / `*MacUITests`) and interactive Simulator launches on the headless build host (to avoid taking over the screen); run UI tests and screenshot capture on the remote desktop Mac over SSH, staging in `/tmp`, and shut down booted simulators immediately afterward.
+
+### Xcode Project, Signing & Versioning
+- **Xcode project format:** Xcode 27.2 JSON `project.xcproj` (never `project.pbxproj`, never XcodeGen). Canonicalize with `xcprojformatter --update` after edits; use `xcodeproj` CLI for settings/targets/groups.
+- **Signing:** Never commit `DEVELOPMENT_TEAM` in the project file. Use `Config/Signing.xcconfig` (`#include? "Local.xcconfig"`), a gitignored `Config/Local.xcconfig` symlink to `$HOME/Config/Local.xcconfig`, and a committed `Config/Local.xcconfig.example` placeholder (see `fleet-docs/docs/xcode-local-xcconfig.md`).
+- **App versioning (`Inject Git Version`):** Conditional build phase writing `CFBundleShortVersionString` = `YYYY.M.D`, `CFBundleVersion` = `YYYYMMDDNN`, and `GitCommit` = short hash **only when changed** (preserving the incremental CodeSign seal). Display all three in Settings/About (see `fleet-docs/docs/app-versioning.md`). Deploy macOS bundles with `ditto` and verify `codesign --verify --deep --strict`.
+- **App icon:** Add a custom app icon (`Assets.xcassets/AppIcon.appiconset/` + `docs/assets/AppIcon-1024.png`) if missing; **leave existing app icons untouched**.
+- **Mandatory Release & deploy (nothing ends up tested but not deployed):** Build macOS Release with `-allowProvisioningUpdates`, verify `codesign --verify --deep --strict` and `Info.plist` version stamp, deploy to `/Applications/<AppName>.app` via `ditto` (never `cp -R`), and re-verify the seal. Build iOS/iPadOS Release for `generic/platform=iOS` with `-allowProvisioningUpdates`, verify the seal, and install onto every appropriate connected/paired physical device via `xcrun devicectl device install app` (logging in `NEEDS_HUMAN.md` only with exact errors if a device is offline/locked or portal signing fails). Never commit personal device names/UDIDs.
+<!-- FLEET-STANDARDS-END -->

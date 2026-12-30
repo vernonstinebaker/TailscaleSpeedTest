@@ -1,149 +1,97 @@
 # TailscaleSpeedTest
 
-TailscaleSpeedTest is a planned SwiftUI utility for iPhone and iPad that benchmarks Tailscale exit nodes and compares their performance over time.
+<p align="center">
+  <img src="docs/assets/AppIcon-1024.png" alt="TailscaleSpeedTest app icon" width="128" height="128" />
+</p>
 
-This repository is intentionally scaffolded around:
-- a Swift Package Manager core for testable domain logic
-- a Swift Package Manager benchmark-service executable for the fixed external target
-- an Xcode application shell (JSON project format) for SwiftUI, App Intents, and device testing
-- a detailed product specification and TDD-first implementation plan
+TailscaleSpeedTest is an iOS and iPadOS SwiftUI utility for benchmarking Tailscale exit nodes and comparing their throughput and latency over time against a fixed external target.
+
+## Architecture
+
+- **`Sources/TailscaleSpeedTestCore`** — Foundation-only SwiftPM library containing domain models, validation, persistence protocols (`ExitNodeRepository`, `ResultsStore`), Tailscale API client & OAuth token provider, CSV exporter, benchmark runner (`URLSessionBenchmarkRunner`), and `@MainActor @Observable` view models.
+- **`Sources/TailscaleSpeedTestBenchmarkService`** — Hummingbird 2 HTTP executable implementing `/ping`, streaming `/download/:size` (bounded to 100 MB), and `/upload` (10 MB limit, `413` on overflow) with `Cache-Control: no-store`.
+- **`Sources/TailscaleSpeedTestApp`** — SwiftUI app shell for iPhone and iPad using JSON `project.xcproj`, SwiftData persistence for benchmark batches, JSON file storage for exit nodes, Keychain credential storage, Swift Charts run visualizations, manual node CRUD, and Settings/About fleet version display.
+- **`Sources/TailscaleSpeedTestAppIntents`** — `RunBenchmarkIntent` and `TailscaleSpeedTestShortcuts` App Shortcuts integration.
+
+## Features
+
+- **API-first discovery with manual fallback:** Import exit-node candidates from the Tailscale Admin API using scoped OAuth client credentials (recommended) or a legacy API key, stored in Keychain. Refreshing from the API preserves manual nodes and manual overrides on ID collisions. Add, edit, search, and delete manual nodes directly in the Nodes tab.
+- **Configurable fixed target:** Defaults to `https://speed.cloudflare.com` and supports any custom HTTPS host serving `/ping`, `/download/{size}`, and `/upload`. Nodes matching the target host are automatically excluded to prevent self-targeted runs.
+- **Manual Guided Batch & Shortcuts automation:**
+  - **Switch Manually:** Guided step-by-step flow that lets you copy each node name, switch in the Tailscale app, wait for stabilization, and record the whole batch in one comparable History entry.
+  - **Automate via Shortcuts:** Uses `shortcuts://x-callback-url/run-shortcut` with `tailscalespeedtest://batch/continue` and `/error` callbacks (plus `RunBenchmarkIntent` for standalone Shortcuts workflows).
+- **Results History & Charts:** Searchable batch list, sortable comparison tables (with horizontal scroll on compact screens), Swift Charts throughput and latency graphs with VoiceOver summaries, and RFC 4180 CSV export.
+- **Onboarding & First-Launch Choice:** Enter Tailscale API credentials on launch or tap **Skip for Now (Manual Mode)**.
+- **Version Stamp:** Conditional `Inject Git Version` build phase stamps `CFBundleShortVersionString` (`YYYY.M.D`), `CFBundleVersion` (`YYYYMMDDNN`), and `GitCommit` only when changed (preserving the incremental CodeSign seal), displayed under **Settings -> About**.
+
+## Honest Strengths & Limitations
+
+**Strengths**
+- Uses only public Apple APIs and official Tailscale Shortcut actions — no private APIs, UI scraping, or unsupported VPN control.
+- Core logic is cleanly testable via SwiftPM with zero SwiftUI/UIKit dependency.
+- Streaming download/upload and ephemeral URLSession configuration avoid in-memory buffering spikes and HTTP caching artifacts.
+
+**Limitations**
+- Exit-node switching cannot be performed silently inside the app on iOS/iPadOS; it requires the Tailscale app (Guided mode) or Tailscale's **Use Exit Node** Shortcut action with the device unlocked.
+- Each sample measures latency, download, and upload concurrently (`TaskGroup`) for speed and relative comparison, so reported latency reflects **loaded latency** rather than idle RTT.
+- Physical-device Shortcuts URL-scheme round-tripping and live Tailscale API imports require user credentials and an unlocked device with the Tailscale app installed (see `NEEDS_HUMAN.md` if present).
 
 ## Shortcut Flow & Exit Node Switching
 
-TailscaleSpeedTest relies on **Tailscale's own Shortcut actions** for exit-node switching (the app never uses private APIs). The official action is **Use Exit Node** (accepts machine name or Tailscale IP — exactly like the `tailscale set --exit-node <ip>` step in the Deno vpnspeedtest reference).
+See **`docs/SwitchToExitNodeShortcut.md`** for the full helper shortcut and orchestrator recipe.
 
-The primary in-app experience that parallels the Deno multi-node comparison is the **Guided Batch Benchmark** (Benchmark tab): it walks you through a list of nodes against a fixed external target, records results, and produces a shareable batch summary. Use a switch helper shortcut (below) to make the manual switch step fast and repeatable.
+Key contracts:
+- **Stabilization:** Wait 5–10 seconds after switching exit nodes before benchmarking.
+- **Device unlock:** Keep the device unlocked during Shortcuts runs.
+- **Node identifiers:** Pass the exact `displayName` (or Tailscale IP) to Tailscale's **Use Exit Node** action, and the node identifier (or display name fallback) to **Run Benchmark**.
 
-For full Shortcut-driven orchestration (device stays unlocked), combine **Use Exit Node** (Tailscale) + **Wait** + the app's **Run Benchmark** App Intent.
-
-See the complete, up-to-date recipe with exact creation steps, variable setup, node ID mapping, and a full orchestrator example:
-
-**→ docs/SwitchToExitNodeShortcut.md**
-
-### Key Contracts (still apply)
-
-- **Stabilization**: After Use Exit Node, wait at least 5 s (recommended 10 s) before benchmarking. Factors: Tailscale version, routes, NAT vs relay.
-- **Device unlock**: Required on iOS for all exit node actions and for the Run Benchmark intent when it performs network work. The shortcut pauses if the device locks.
-- **Node identifiers**:
-  - For **Use Exit Node** (switch): the Tailscale IP (preferred, matches Deno) or machine name stored in the app.
-  - For **Run Benchmark** intent: the exact Exit Node Identifier shown in the app's node detail (usually the stable Tailscale API device ID for imported nodes, or the value you entered manually).
-- **Result handoff**: Run Benchmark returns an IntentBenchmarkOutput with averages, sample counts, and success count. Feed these to Notes, Numbers, Files, or another action.
-- **Fixed-target comparisons**: The app's benchmark intent uses a fixed external target by default (matching the Deno `--fixed` mode for apples-to-apples runs).
-
-The old manual steps have been replaced by the detailed, tested recipe in the new document above. It also covers using the helper directly from the app's Guided Batch prompts.
-
-### Prerequisites
-
-- Tailscale app installed with at least one exit node configured
-- Device unlocked (Shortcuts require device unlock for app interactions)
-- Tailscale API key stored in the app for node discovery (optional, manual entry also works)
-- Benchmark service deployed at `benchmark.example.com` or equivalent
-
-### Node Identity Mapping
-
-Exit nodes imported from the Tailscale API use the device ID (`device.id`) as the `ExitNodeIdentifier`. When Shortcuts switches to a node, the identifier visible in the Tailscale Shortcut action may differ from the API device ID. The user must ensure the Shortcut passes the identifier that matches the app's repository.
-
-To discover node identifiers:
-1. Import nodes from the Tailscale API via the app's Nodes tab (Import button)
-2. View the node detail to see the identifier
-3. Use that identifier in your Shortcut
-
-### Stabilization Contract
-
-After the Tailscale Shortcut action switches exit nodes, the network stack needs time to stabilize before benchmarking. The Shortcut should wait at least 5 seconds (recommended: 10 seconds) before invoking the benchmark intent. This wait allows DNS, routing tables, and TCP connections to settle through the new exit node.
-
-Factors that influence stabilization time:
-- Tailscale version and platform
-- Number of routes being advertised
-- Network complexity at the exit node location
-- Whether a direct connection (NAT traversal) or relay is used
-
-### Device Unlock Requirements
-
-App Intents require the device to be unlocked when the intent performs work that involves app-specific data or network access. Ensure the device is unlocked during the entire Shortcut execution. If the device locks:
-- The Shortcut will pause at the "Run Benchmark" step
-- You must unlock the device to continue
-- The timeout may expire before you unlock, causing a failure
-
-### Result Handoff
-
-The `RunBenchmarkIntent` returns an `IntentBenchmarkOutput` object containing:
-- `averageLatencyMs` (Double?): mean ping latency
-- `averageDownloadMbps` (Double?): mean download throughput
-- `averageUploadMbps` (Double?): mean upload throughput
-- `sampleCount` (Int): total samples requested
-- `successCount` (Int): successful samples
-- `nodeIdentifier` (String): the exit node identifier
-- `timestamp` (Date): when the benchmark was initiated
-
-In Shortcuts, these values appear as "Result" fields from the "Run Benchmark" action and can be passed to subsequent actions (e.g., append to Notes, add to Numbers table, send via Message).
-
-### Example Shortcut Pseudocode
-
-```
-For each node in [exit-node-1, exit-node-2, exit-node-3]:
-    "Connect to exit node [node]"  (Tailscale action)
-    Wait 10 seconds
-    "Run Benchmark" with (nodeIdentifier: node, sampleCount: 3)
-    Save result
-    Wait 5 seconds
-End Repeat
-```
-
-The app exposes `RunBenchmarkIntent` which accepts:
-- `exitNodeIdentifier` (string, required): matches `ExitNodeIdentifier.rawValue`
-- `sampleCount` (integer, default: 3): number of measurement samples per run
-- `timeout` (double, default: 30): per-sample timeout in seconds
-
-The intent returns an `IntentBenchmarkOutput` entity with average latency, download, and upload metrics.
-
-## UI Tests
-
-The app includes XCUI automation tests in `Tests/TailscaleSpeedTestUITests/` covering:
-- Tab bar navigation (Nodes, Benchmark, History)
-- Empty state display for each tab
-- Add manual node form access
-- Benchmark configuration screen layout
-
-Run with Xcode:
-```bash
-xcodebuild test \
-  -project TailscaleSpeedTest.xcodeproj \
-  -scheme TailscaleSpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
-```
-
-## Unit Tests
-
-Package-level tests cover domain models, repositories, API client, import service,
-validation, benchmark runner, view models, and use cases:
+## Build, Test & Quality Gates
 
 ```bash
-swift test
-```
-
-128 tests covering all core logic.
-
-## Quick Start
-
-```bash
-# Build and run all package tests
+# SwiftPM build & unit tests (Swift Testing)
 swift build
 swift test
 
-# Lint
-swiftformat --lint .
+# Lint & formatting
 swiftlint --strict
+swiftformat Sources Tests --lint
 
-# Run app tests
-xcodebuild test \
-  -project TailscaleSpeedTest.xcodeproj \
-  -scheme TailscaleSpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
+# Makefile shortcuts
+make lint
+make build
+make test
+make check
+make dead-code
 ```
 
-See:
-- `docs/ProductSpecification.md`
-- `docs/BenchmarkHost.md`
-- `PLAN.md`
-- `AGENTS.md`
+### Xcode Project & Signing
+
+- Hand-maintained Xcode 27.2 JSON project: `TailscaleSpeedTest.xcodeproj/project.xcproj` (canonicalized with `xcprojformatter --update`).
+- Team IDs are never committed. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (gitignored) and set `DEVELOPMENT_TEAM`.
+- UI tests (`TailscaleSpeedTestUITests`) use XCUIAutomation and can also be exercised with synthetic demo fixtures by passing `--demo-fixtures` at launch.
+
+```bash
+# Build iOS Simulator target
+xcodebuild build \
+  -project TailscaleSpeedTest.xcodeproj \
+  -scheme TailscaleSpeedTest \
+  -destination 'generic/platform=iOS Simulator'
+```
+
+## Synthetic Demo Fixtures
+
+Launch with `--demo-fixtures` to populate in-memory sample exit nodes and benchmark batches using synthetic data (`exit-north-1`, `exit-east-2`, `exit-west-3`, `benchmark.example.com`) without touching persisted storage or credentials.
+
+## Documentation
+
+- `docs/ProductSpecification.md` — product requirements and BDD scenarios
+- `docs/BenchmarkHost.md` — fixed external target deployment design
+- `docs/SwitchToExitNodeShortcut.md` — Shortcuts setup guide
+- `docs/PrivacyPolicy.md` — privacy policy matching `PrivacyInfo.xcprivacy`
+- `DESIGN.md` — visual and accessibility design system
+- `PLAN.md` — phased plan and session ledger
+- `DECISIONS.md` · `ISSUES.md` · `PROGRESS.md`
+
+## License
+
+MIT — see `LICENSE`.

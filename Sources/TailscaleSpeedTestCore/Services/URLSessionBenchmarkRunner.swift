@@ -1,8 +1,12 @@
 import Foundation
 
 public actor URLSessionBenchmarkRunner: BenchmarkRunner {
+    private static let cloudflareHost = "speed.cloudflare.com"
+    private static let uploadChunkSize = 64 * 1024
+
     private let session: URLSession
     private let resolver: BenchmarkTargetResolver
+    private let clock = ContinuousClock()
 
     public init(session: URLSession? = nil, resolver: BenchmarkTargetResolver = .init()) {
         if let session {
@@ -30,7 +34,7 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
             let sample = try await measureSample(
                 exitNodeID: exitNodeID,
                 target: target,
-                timeout: configuration.timeoutInterval
+                timeout: max(configuration.timeoutInterval, 1)
             )
             samples.append(sample)
         }
@@ -52,6 +56,7 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
         let sampleStartedAt = Date()
 
         do {
+            try Task.checkCancellation()
             let (latency, download, upload) = try await withThrowingTaskGroup(of: MeasurementResult.self) { group in
                 var latency: Double?
                 var download: Double?
@@ -90,7 +95,14 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
                 uploadMbps: upload,
                 outcome: .success
             )
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw CancellationError()
         } catch {
+            if Task.isCancelled {
+                throw CancellationError()
+            }
             let sampleEndedAt = Date()
             return BenchmarkSample(
                 exitNodeID: exitNodeID,
@@ -105,35 +117,56 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
         }
     }
 
-    private func measureLatency(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
-        let pingURL = isCloudflare ?
-            URL(string: "https://speed.cloudflare.com/__down?bytes=0")! :
-            target.url.appendingPathComponent("ping")
+    private func isCloudflareTarget(_ target: BenchmarkTarget) -> Bool {
+        target.url.host()?.lowercased() == Self.cloudflareHost
+    }
 
-        let start = Date()
-        let (_, response) = try await session.data(from: pingURL)
-        let elapsed = Date().timeIntervalSince(start) * 1000
+    private func makeCloudflareURL(_ string: String) throws -> URL {
+        guard let url = URL(string: string) else {
+            throw BenchmarkRunnerError.invalidResponse
+        }
+        return url
+    }
+
+    private func measureLatency(target: BenchmarkTarget, timeout: TimeInterval) async throws -> MeasurementResult {
+        let pingURL = if isCloudflareTarget(target) {
+            try makeCloudflareURL("https://speed.cloudflare.com/__down?bytes=0")
+        } else {
+            target.url.appendingPathComponent("ping")
+        }
+
+        var request = URLRequest(url: pingURL)
+        request.timeoutInterval = timeout
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+
+        let start = clock.now
+        let (_, response) = try await session.data(for: request)
+        let elapsedMs = Self.milliseconds(from: start.duration(to: clock.now))
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
             throw BenchmarkRunnerError.invalidResponse
         }
-        return MeasurementResult(type: .latency, value: elapsed)
+        return MeasurementResult(type: .latency, value: elapsedMs)
     }
 
-    private func measureDownload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+    private func measureDownload(target: BenchmarkTarget, timeout: TimeInterval) async throws -> MeasurementResult {
+        let isCloudflare = isCloudflareTarget(target)
         let connectionCount = isCloudflare ? 4 : 1
-        let payloadBytes = isCloudflare ? 25_000_000 : 1_000_000 // 25MB per connection for CF
+        let payloadBytes = isCloudflare ? 25_000_000 : 1_000_000
+        let downloadURL = if isCloudflare {
+            try makeCloudflareURL("https://speed.cloudflare.com/__down?bytes=\(payloadBytes)")
+        } else {
+            target.url.appendingPathComponent("download/1m")
+        }
 
-        let start = Date()
+        let start = clock.now
         let totalBytes = try await withThrowingTaskGroup(of: Int.self) { group in
             for _ in 0 ..< connectionCount {
-                let downloadURL = isCloudflare ?
-                    URL(string: "https://speed.cloudflare.com/__down?bytes=\(payloadBytes)")! :
-                    target.url.appendingPathComponent("download/1m")
+                var request = URLRequest(url: downloadURL)
+                request.timeoutInterval = timeout
+                request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
 
                 group.addTask {
-                    let (localURL, response) = try await self.session.download(from: downloadURL)
+                    let (localURL, response) = try await self.session.download(for: request)
                     defer {
                         try? FileManager.default.removeItem(at: localURL)
                     }
@@ -151,44 +184,40 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
             return total
         }
 
-        let elapsed = Date().timeIntervalSince(start)
-        let bits = Double(totalBytes) * 8
-        let megabits = bits / 1_000_000
-        let mbps = elapsed > 0 ? megabits / elapsed : 0
+        let elapsedSeconds = Self.seconds(from: start.duration(to: clock.now))
+        let megabits = (Double(totalBytes) * 8) / 1_000_000
+        let mbps = elapsedSeconds > 0 ? megabits / elapsedSeconds : 0
         return MeasurementResult(type: .download, value: mbps)
     }
 
-    private func measureUpload(target: BenchmarkTarget, timeout _: TimeInterval) async throws -> MeasurementResult {
-        let isCloudflare = target.url.host?.contains("cloudflare.com") ?? false
+    private func measureUpload(target: BenchmarkTarget, timeout: TimeInterval) async throws -> MeasurementResult {
+        let isCloudflare = isCloudflareTarget(target)
         let connectionCount = isCloudflare ? 2 : 1
-        let payloadSize = isCloudflare ? 10_000_000 : 5_000_000 // 10MB per connection for CF
+        let payloadSize = isCloudflare ? 10_000_000 : 5_000_000
 
-        var tempURLs: [URL] = []
-        for _ in 0 ..< connectionCount {
-            let tempURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-            let payload = Data(repeating: 0, count: payloadSize)
-            try payload.write(to: tempURL)
-            tempURLs.append(tempURL)
-        }
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tst-upload-\(UUID().uuidString).bin")
+        try Self.writeZeroFilledFile(at: tempURL, byteCount: payloadSize)
         defer {
-            for url in tempURLs {
-                try? FileManager.default.removeItem(at: url)
-            }
+            try? FileManager.default.removeItem(at: tempURL)
         }
 
-        let uploadURL = isCloudflare ?
-            URL(string: "https://speed.cloudflare.com/__up")! :
+        let uploadURL = if isCloudflare {
+            try makeCloudflareURL("https://speed.cloudflare.com/__up")
+        } else {
             target.url.appendingPathComponent("upload")
+        }
 
-        let start = Date()
+        let start = clock.now
         let totalBytes = try await withThrowingTaskGroup(of: Int.self) { group in
-            for tempURL in tempURLs {
-                group.addTask {
-                    var request = URLRequest(url: uploadURL)
-                    request.httpMethod = "POST"
-                    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            for _ in 0 ..< connectionCount {
+                var request = URLRequest(url: uploadURL)
+                request.httpMethod = "POST"
+                request.timeoutInterval = timeout
+                request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+                request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
 
+                group.addTask {
                     let (_, response) = try await self.session.upload(for: request, fromFile: tempURL)
                     guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
                         throw BenchmarkRunnerError.invalidResponse
@@ -204,11 +233,37 @@ public actor URLSessionBenchmarkRunner: BenchmarkRunner {
             return total
         }
 
-        let elapsed = Date().timeIntervalSince(start)
-        let bits = Double(totalBytes) * 8
-        let megabits = bits / 1_000_000
-        let mbps = elapsed > 0 ? megabits / elapsed : 0
+        let elapsedSeconds = Self.seconds(from: start.duration(to: clock.now))
+        let megabits = (Double(totalBytes) * 8) / 1_000_000
+        let mbps = elapsedSeconds > 0 ? megabits / elapsedSeconds : 0
         return MeasurementResult(type: .upload, value: mbps)
+    }
+
+    private static func writeZeroFilledFile(at url: URL, byteCount: Int) throws {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+
+        let chunk = Data(repeating: 0, count: min(uploadChunkSize, byteCount))
+        var remaining = byteCount
+        while remaining > 0 {
+            let count = min(remaining, chunk.count)
+            if count == chunk.count {
+                try handle.write(contentsOf: chunk)
+            } else {
+                try handle.write(contentsOf: chunk.prefix(count))
+            }
+            remaining -= count
+        }
+    }
+
+    private static func seconds(from duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+
+    private static func milliseconds(from duration: Duration) -> Double {
+        seconds(from: duration) * 1000
     }
 }
 

@@ -4,7 +4,8 @@ import TailscaleSpeedTestCore
 
 @Model
 class PersistedBatch {
-    @Attribute(.unique) var id: UUID
+    @Attribute(.unique)
+    var id: UUID
     var createdAt: Date
     var jsonData: Data
 

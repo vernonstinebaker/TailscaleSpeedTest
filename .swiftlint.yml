@@ -1,16 +1,99 @@
+included:
+  - Sources
+  - Tests
+
 excluded:
+  - .git
   - .build
-identifier_name:
-  allowed_symbols: "_"
-  excluded:
-    - id
-    - ip
-    - os
-large_tuple:
-  warning: 4
-  error: 5
-line_length: 160
+  - DerivedData
+  - TailscaleSpeedTest.xcodeproj
+  - "**/.build"
+  - "**/DerivedData"
+  - "**/Package.swift"
+
 disabled_rules:
+  - trailing_whitespace
   - trailing_comma
-  - function_body_length
+  - identifier_name
   - opening_brace
+  - todo
+
+opt_in_rules:
+  - attributes
+  - closure_end_indentation
+  - closure_spacing
+  - collection_alignment
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - empty_count
+  - explicit_init
+  - fallthrough
+  - fatal_error_message
+  - first_where
+  - flatmap_over_map_reduce
+  - force_cast
+  - force_try
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - last_where
+  - modifier_order
+  - operator_usage_whitespace
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - sorted_imports
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - untyped_error_in_catch
+
+line_length:
+  warning: 120
+  error: 160
+  ignores_comments: true
+  ignores_interpolated_strings: true
+
+cyclomatic_complexity:
+  warning: 10
+  error: 15
+
+nesting:
+  type_level: 2
+  function_level: 3
+
+file_length:
+  warning: 400
+  error: 600
+
+type_body_length:
+  warning: 250
+  error: 350
+
+function_body_length:
+  warning: 60
+  error: 100
+
+function_parameter_count:
+  warning: 5
+  error: 6
+
+force_unwrapping: error
+force_cast: error
+force_try: error
+implicitly_unwrapped_optional: error
+
+strict: true
+allow_zero_lintable_files: false
+
+custom_rules:
+  disable_requires_reason:
+    name: "SwiftLint Disable Requires Reason"
+    regex: 'swiftlint:disable(?![^\n]*//\s*reason:)'
+    message: "Every swiftlint:disable must include a '// reason: ...' justification comment."
+    severity: error
+  ai_no_empty_catch:
+    name: "No Empty Catch Block"
+    regex: 'catch\s*\{\s*\}'
+    message: "Empty catch blocks swallow errors silently; handle, log, or document why ignored."
+    severity: error
+
+reporter: "xcode"

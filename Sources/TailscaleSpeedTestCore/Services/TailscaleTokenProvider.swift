@@ -44,8 +44,8 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
         self.clientID = clientID
         self.clientSecret = clientSecret
         self.session = session
-        self.maxRetries = maxRetries
-        self.baseDelay = baseDelay
+        self.maxRetries = max(maxRetries, 0)
+        self.baseDelay = baseDelay.isFinite ? max(baseDelay, 0) : 0
     }
 
     public func accessToken() async throws -> String {
@@ -59,15 +59,18 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
         var lastError: Error = OAuthError.allRetriesExhausted(attempts: maxRetries + 1)
 
         for attempt in 0 ... maxRetries {
+            try Task.checkCancellation()
             do {
                 return try await exchangeToken()
             } catch OAuthError.unauthorized {
                 throw OAuthError.unauthorized
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 lastError = error
                 if attempt < maxRetries {
                     let delay = baseDelay * pow(2.0, Double(attempt))
-                    try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    try await Task.sleep(for: .seconds(delay))
                 }
             }
         }
@@ -98,6 +101,10 @@ public actor OAuthTokenProvider: TailscaleTokenProvider {
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw OAuthError.networkError(underlying: error.localizedDescription)
         }
@@ -126,17 +133,17 @@ extension OAuthTokenProvider.OAuthError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Invalid OAuth token endpoint URL"
+            "Invalid OAuth token endpoint URL"
         case .invalidResponse:
-            return "Invalid response from OAuth token endpoint"
+            "Invalid response from OAuth token endpoint"
         case .unauthorized:
-            return "OAuth client credentials are invalid or expired"
+            "OAuth client credentials are invalid or expired"
         case let .tokenExchangeFailed(statusCode):
-            return "OAuth token exchange failed with HTTP \(statusCode)"
+            "OAuth token exchange failed with HTTP \(statusCode)"
         case let .networkError(underlying):
-            return "Network error during OAuth token exchange: \(underlying)"
+            "Network error during OAuth token exchange: \(underlying)"
         case let .allRetriesExhausted(attempts):
-            return "OAuth token exchange failed after \(attempts) attempts"
+            "OAuth token exchange failed after \(attempts) attempts"
         }
     }
 }

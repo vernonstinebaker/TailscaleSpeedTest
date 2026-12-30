@@ -14,6 +14,7 @@ public class GuidedBatchBenchmarkModel {
 
     public var step: Step = .idle
     public var isMeasuring = false
+    public var saveError: String?
 
     private let nodes: [ExitNode]
     private let runner: BenchmarkRunner
@@ -37,19 +38,22 @@ public class GuidedBatchBenchmarkModel {
     public func start() {
         nodeIndex = 0
         results = []
+        saveError = nil
         advance()
     }
 
     public func measureCurrentNode() async {
         guard case let .prompt(node, _, _) = step else { return }
         isMeasuring = true
+        saveError = nil
         step = .measuring(node: node)
 
         do {
             let run = try await runner.runBenchmark(for: node.id, configuration: configuration)
-            try await store.saveRun(run)
             results.append(run)
             step = .nodeComplete(node: node, run: run)
+        } catch is CancellationError {
+            step = .prompt(node: node, nodeIndex: nodeIndex + 1, totalNodes: nodes.count)
         } catch {
             step = .error(node: node, message: error.localizedDescription)
         }
@@ -69,6 +73,18 @@ public class GuidedBatchBenchmarkModel {
         advance()
     }
 
+    public func skipAfterError() {
+        guard case .error = step else { return }
+        nodeIndex += 1
+        advance()
+    }
+
+    public func retryCurrentNode() async {
+        guard case let .error(node, _) = step else { return }
+        step = .prompt(node: node, nodeIndex: nodeIndex + 1, totalNodes: nodes.count)
+        await measureCurrentNode()
+    }
+
     private func advance() {
         if nodeIndex < nodes.count {
             step = .prompt(
@@ -80,13 +96,30 @@ public class GuidedBatchBenchmarkModel {
             let names = Dictionary(
                 uniqueKeysWithValues: nodes.map { ($0.id.rawValue, $0.displayName) }
             )
+            let serverHost: String = switch configuration.targetStrategy {
+            case let .fixed(identifier):
+                UserDefaults.benchmarkHost(from: identifier)
+            case .dynamic:
+                "dynamic"
+            }
             let batch = BenchmarkBatch(
-                testServer: "benchmark.example.com",
+                testServer: serverHost,
                 configuration: configuration,
                 runs: results,
                 nodeNames: names
             )
             step = .allComplete(batch: batch)
+
+            if !results.isEmpty {
+                let store = store
+                Task {
+                    do {
+                        try await store.saveBatch(batch)
+                    } catch {
+                        self.saveError = error.localizedDescription
+                    }
+                }
+            }
         }
     }
 }

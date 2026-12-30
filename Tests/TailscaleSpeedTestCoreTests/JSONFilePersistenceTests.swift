@@ -345,7 +345,10 @@ func fileRepoPartialDataStartsEmpty() async throws {
 @Test
 func csvExportEmptyArray() {
     let csv = BenchmarkRunCSVExporter.export(runs: [])
-    #expect(csv == "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps),Samples,Verification State\n")
+    let expected =
+        "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps)," +
+        "Samples,Verification State\n"
+    #expect(csv == expected)
 }
 
 @Test
@@ -354,7 +357,10 @@ func csvExportSingleRun() {
     let csv = BenchmarkRunCSVExporter.export(runs: [run])
     let lines = csv.split(separator: "\n")
     #expect(lines.count == 2)
-    #expect(lines[0] == "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps),Samples,Verification State")
+    let expectedHeader =
+        "Run ID,Exit Node ID,Strategy,Created At,Avg Latency (ms),Avg Download (Mbps),Avg Upload (Mbps)," +
+        "Samples,Verification State"
+    #expect(lines[0] == expectedHeader)
     #expect(lines[1].hasPrefix(run.id.uuidString))
     #expect(lines[1].contains("30.00"))
     #expect(lines[1].contains("100.00"))

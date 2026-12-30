@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import OSLog
 import TailscaleSpeedTestCore
 
 public struct IntentDependencies: Sendable {
@@ -19,11 +20,14 @@ public struct IntentDependencies: Sendable {
 }
 
 public extension IntentDependencies {
-    nonisolated(unsafe) static var current: IntentDependencies = {
+    private static let logger = Logger(subsystem: "plus.agility.TailscaleSpeedTest", category: "intent-dependencies")
+
+    static let current: IntentDependencies = {
         let store: ResultsStore
         do {
             store = try SwiftDataResultsStore()
         } catch {
+            logger.error("IntentDependencies failed to open SwiftDataResultsStore: \(error.localizedDescription)")
             store = InMemoryResultsStore()
         }
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
@@ -33,6 +37,7 @@ public extension IntentDependencies {
             do {
                 repository = try JSONFileExitNodeRepository(url: fileURL)
             } catch {
+                logger.error("IntentDependencies failed to open exit_nodes.json: \(error.localizedDescription)")
                 repository = InMemoryExitNodeRepository()
             }
         } else {

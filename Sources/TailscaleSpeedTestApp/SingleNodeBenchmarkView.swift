@@ -6,40 +6,74 @@ struct SingleNodeBenchmarkView: View {
     @State private var model: BenchmarkConfigModel
     @State private var showingShareSheet = false
     @State private var shareItems: [Any] = []
+    @State private var activeTask: Task<Void, Never>?
 
-    init(node: ExitNode, runner: BenchmarkRunner, store: ResultsStore) {
+    init(
+        node: ExitNode,
+        runner: BenchmarkRunner,
+        store: ResultsStore,
+        serverURLProvider: @escaping @MainActor () -> String = { UserDefaults.benchmarkServerURL }
+    ) {
         self.node = node
-        _model = State(initialValue: BenchmarkConfigModel(runner: runner, store: store))
+        _model = State(initialValue: BenchmarkConfigModel(
+            runner: runner,
+            store: store,
+            serverURLProvider: serverURLProvider
+        ))
     }
 
     var body: some View {
         Form {
             Section("Node") {
                 LabeledContent("Name", value: node.displayName)
-                LabeledContent("ID", value: node.id.rawValue)
+                LabeledContent("ID") {
+                    Text(node.id.rawValue)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
                 if let ip = node.tailscaleIP {
-                    LabeledContent("Tailscale IP", value: ip)
+                    LabeledContent("Tailscale IP") {
+                        Text(ip)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+                LabeledContent("Target") {
+                    Text(UserDefaults.benchmarkHost(from: model.currentServerURL))
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
             }
 
             Section("Configuration") {
-                Stepper("Samples: \(model.sampleCount)", value: $model.sampleCount, in: 1 ... 10)
-                HStack {
-                    Text("Timeout")
-                    Spacer()
-                    Text("\(Int(model.timeout))s")
-                    Stepper("Timeout", value: $model.timeout, in: 5 ... 120)
-                        .labelsHidden()
+                Stepper(value: $model.sampleCount, in: 1 ... 10) {
+                    LabeledContent("Samples") {
+                        Text("\(model.sampleCount)")
+                            .monospacedDigit()
+                    }
+                }
+                Stepper(value: $model.timeout, in: 5 ... 120, step: 5) {
+                    LabeledContent("Timeout") {
+                        Text("\(Int(model.timeout))s")
+                            .monospacedDigit()
+                    }
                 }
             }
 
-            if let batch = model.currentBatch {
+            if let batch = model.currentBatch, let run = batch.runs.first {
                 Section("Results") {
-                    if let run = batch.runs.first {
-                        let agg = run.aggregate
-                        LabeledContent("Download", value: formatMbps(agg.averageDownloadMbps))
-                        LabeledContent("Upload", value: formatMbps(agg.averageUploadMbps))
-                        LabeledContent("Ping", value: formatMs(agg.averageLatencyMs))
+                    let agg = run.aggregate
+                    metricRow("Download", value: formatMbps(agg.averageDownloadMbps), color: AppTheme.download)
+                    metricRow("Upload", value: formatMbps(agg.averageUploadMbps), color: AppTheme.upload)
+                    metricRow("Ping", value: formatMs(agg.averageLatencyMs), color: AppTheme.latency)
+                    LabeledContent("Successful") {
+                        Text("\(agg.successCount)/\(agg.sampleCount)")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
@@ -47,29 +81,34 @@ struct SingleNodeBenchmarkView: View {
             if let error = model.error {
                 Section("Error") {
                     Text(error)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(AppTheme.failure)
                 }
             }
 
             Section {
-                Button("Benchmark \(node.displayName)") {
-                    Task { await model.runSingle(node: node) }
+                Button {
+                    activeTask = Task {
+                        await model.runSingle(node: node)
+                        activeTask = nil
+                    }
+                } label: {
+                    Label("Benchmark \(node.displayName)", systemImage: "speedometer")
+                        .frame(maxWidth: .infinity)
                 }
                 .disabled(model.isRunning)
-                .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("Benchmark")
+        .navigationTitle(node.displayName)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if model.currentBatch != nil {
+            if let batch = model.currentBatch {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        if let batch = model.currentBatch {
-                            shareBatch(batch)
-                        }
+                        shareBatch(batch)
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
+                    .accessibilityLabel("Share Benchmark CSV")
                 }
             }
         }
@@ -80,16 +119,30 @@ struct SingleNodeBenchmarkView: View {
                         .scaleEffect(1.2)
                     Text("Benchmarking \(node.displayName)...")
                         .font(.headline)
+                    Button("Cancel", role: .destructive) {
+                        activeTask?.cancel()
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .padding(32)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(28)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
         .overlay {
             if showingShareSheet {
                 ShareSheet(items: shareItems, isPresented: $showingShareSheet)
             }
+        }
+        .onDisappear {
+            activeTask?.cancel()
+        }
+    }
+
+    private func metricRow(_ label: String, value: String, color: Color) -> some View {
+        LabeledContent(label) {
+            Text(value)
+                .font(.body.monospacedDigit().weight(.medium))
+                .foregroundStyle(color)
         }
     }
 

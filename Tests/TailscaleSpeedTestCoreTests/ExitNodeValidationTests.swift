@@ -189,3 +189,15 @@ func validateForSavePassesWithNewNode() async throws {
     )
     try await validator.validateForSave(node, in: repo)
 }
+
+@Test(arguments: ["999.999.999.999", "100.300.0.1", "256.0.0.1", "100.64.0.1 ", "fd7a:zzzz::1", "fd7a:"])
+func validateRejectsOutOfRangeOrMalformedAddresses(address: String) {
+    let validator = ExitNodeValidation()
+    #expect(!validator.isValidTailscaleIP(address))
+}
+
+@Test(arguments: ["100.64.0.1", "100.127.255.254", "192.0.2.10", "fd7a:115c:a1e0::1", "2001:db8::1"])
+func validateAcceptsValidIPv4AndIPv6Addresses(address: String) {
+    let validator = ExitNodeValidation()
+    #expect(validator.isValidTailscaleIP(address))
+}

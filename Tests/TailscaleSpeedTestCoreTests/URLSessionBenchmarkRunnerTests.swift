@@ -36,8 +36,19 @@ private final class StubURLProtocol: URLProtocol {
 
 @Suite(.serialized)
 struct URLSessionBenchmarkRunnerTests {
+    private static func okResponse(for request: URLRequest) throws -> HTTPURLResponse {
+        let url = try #require(request.url)
+        return try #require(HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: nil,
+            headerFields: nil
+        ))
+    }
+
     @Test
     func runnerReturnsSuccessfulRun() async throws {
+        defer { StubURLProtocol.requestHandler = nil }
         let pingResponse = Data("{}".utf8)
         let downloadData = Data(repeating: 0, count: 125_000)
         let uploadResponse = Data("{}".utf8)
@@ -45,42 +56,23 @@ struct URLSessionBenchmarkRunnerTests {
         StubURLProtocol.requestHandler = { request in
             let url = request.url?.absoluteString ?? ""
             if url.hasSuffix("/ping") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    pingResponse
-                )
+                return try (Self.okResponse(for: request), pingResponse)
             } else if url.hasSuffix("/download/1m") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    downloadData
-                )
+                return try (Self.okResponse(for: request), downloadData)
             } else if url.hasSuffix("/upload") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    uploadResponse
-                )
+                return try (Self.okResponse(for: request), uploadResponse)
             }
             throw BenchmarkRunnerError.invalidResponse
         }
 
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
-        let session = URLSession(configuration: config)
-        let runner = URLSessionBenchmarkRunner(session: session)
+        let runner = URLSessionBenchmarkRunner(session: URLSession(configuration: config))
 
         let configuration = BenchmarkConfiguration(
             targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
             sampleCount: 1,
-            timeoutInterval: 30
+            timeoutInterval: 17
         )
 
         let run = try await runner.runBenchmark(
@@ -90,21 +82,58 @@ struct URLSessionBenchmarkRunnerTests {
 
         #expect(run.samples.count == 1)
         #expect(run.exitNodeID == ExitNodeIdentifier(rawValue: "test-node"))
-        let sample = run.samples[0]
-        #expect(sample.outcome == .success)
-        #expect(run.configuration.sampleCount == 1)
+        #expect(run.samples[0].outcome == .success)
+    }
+
+    @Test
+    func runnerAppliesTimeoutToRequestsAndRejectsLookalikeCloudflareHost() async throws {
+        defer { StubURLProtocol.requestHandler = nil }
+        let lock = NSLock()
+        nonisolated(unsafe) var capturedRequests: [URLRequest] = []
+
+        StubURLProtocol.requestHandler = { request in
+            lock.withLock { capturedRequests.append(request) }
+            let url = request.url?.path ?? ""
+            if url == "/ping" || url == "/upload" {
+                return try (Self.okResponse(for: request), Data("{}".utf8))
+            } else if url == "/download/1m" {
+                return try (Self.okResponse(for: request), Data(repeating: 0, count: 16000))
+            }
+            throw BenchmarkRunnerError.invalidResponse
+        }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubURLProtocol.self]
+        let runner = URLSessionBenchmarkRunner(session: URLSession(configuration: config))
+
+        let configuration = BenchmarkConfiguration(
+            targetStrategy: .fixed(identifier: "https://evilcloudflare.com"),
+            sampleCount: 1,
+            timeoutInterval: 17
+        )
+
+        let run = try await runner.runBenchmark(
+            for: ExitNodeIdentifier(rawValue: "test-node"),
+            configuration: configuration
+        )
+
+        #expect(run.samples.first?.outcome == .success)
+        let requests = lock.withLock { capturedRequests }
+        #expect(requests.count == 3)
+        #expect(requests.allSatisfy { $0.url?.host() == "evilcloudflare.com" })
+        #expect(requests.allSatisfy { $0.timeoutInterval == 17 })
     }
 
     @Test
     func runnerReturnsFailedSampleOnNetworkError() async throws {
+        defer { StubURLProtocol.requestHandler = nil }
         StubURLProtocol.requestHandler = { _ in
             throw URLError(.notConnectedToInternet)
         }
 
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
-        let session = URLSession(configuration: config)
-        let runner = URLSessionBenchmarkRunner(session: session)
+        let runner = URLSessionBenchmarkRunner(session: URLSession(configuration: config))
 
         let configuration = BenchmarkConfiguration(
             targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -123,6 +152,7 @@ struct URLSessionBenchmarkRunnerTests {
 
     @Test
     func runnerProducesMultipleSamples() async throws {
+        defer { StubURLProtocol.requestHandler = nil }
         let pingResponse = Data("{}".utf8)
         let downloadData = Data(repeating: 0, count: 125_000)
         let uploadResponse = Data("{}".utf8)
@@ -130,37 +160,18 @@ struct URLSessionBenchmarkRunnerTests {
         StubURLProtocol.requestHandler = { request in
             let url = request.url?.absoluteString ?? ""
             if url.hasSuffix("/ping") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    pingResponse
-                )
+                return try (Self.okResponse(for: request), pingResponse)
             } else if url.hasSuffix("/download/1m") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    downloadData
-                )
+                return try (Self.okResponse(for: request), downloadData)
             } else if url.hasSuffix("/upload") {
-                return (
-                    HTTPURLResponse(
-                        url: request.url!, statusCode: 200,
-                        httpVersion: nil, headerFields: nil
-                    )!,
-                    uploadResponse
-                )
+                return try (Self.okResponse(for: request), uploadResponse)
             }
             throw BenchmarkRunnerError.invalidResponse
         }
 
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
-        let session = URLSession(configuration: config)
-        let runner = URLSessionBenchmarkRunner(session: session)
+        let runner = URLSessionBenchmarkRunner(session: URLSession(configuration: config))
 
         let configuration = BenchmarkConfiguration(
             targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
@@ -176,6 +187,36 @@ struct URLSessionBenchmarkRunnerTests {
         #expect(run.samples.count == 3)
         for sample in run.samples {
             #expect(sample.outcome == .success)
+        }
+    }
+
+    @Test
+    func runnerPropagatesCancellation() async {
+        defer { StubURLProtocol.requestHandler = nil }
+        StubURLProtocol.requestHandler = { _ in
+            throw CancellationError()
+        }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubURLProtocol.self]
+        let runner = URLSessionBenchmarkRunner(session: URLSession(configuration: config))
+
+        let configuration = BenchmarkConfiguration(
+            targetStrategy: .fixed(identifier: "https://benchmark.example.com"),
+            sampleCount: 1,
+            timeoutInterval: 30
+        )
+
+        let task = Task {
+            try await runner.runBenchmark(
+                for: ExitNodeIdentifier(rawValue: "test-node"),
+                configuration: configuration
+            )
+        }
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            try await task.value
         }
     }
 }

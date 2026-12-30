@@ -1,70 +1,82 @@
 import XCTest
 
+@MainActor
 final class NavigationUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["UI-TESTING"]
-        app.launch()
     }
 
     func testAppLaunchesAndShowsTabs() {
-        let app = XCUIApplication()
+        let app = launchApp()
         XCTAssertTrue(app.tabBars.buttons["Nodes"].exists)
         XCTAssertTrue(app.tabBars.buttons["Benchmark"].exists)
         XCTAssertTrue(app.tabBars.buttons["History"].exists)
     }
 
-    func testNodesTabShowsEmptyState() {
-        let app = XCUIApplication()
+    func testNodesTabShowsEmptyStateAndManualAddButton() {
+        let app = launchApp()
         app.tabBars.buttons["Nodes"].tap()
-        XCTAssertTrue(app.staticTexts["No Exit Nodes"].exists)
+        XCTAssertTrue(app.staticTexts["No Exit Nodes"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["add-node-button"].exists)
+    }
+
+    func testAddManualNodeFlow() {
+        let app = launchApp()
+        app.tabBars.buttons["Nodes"].tap()
+        app.buttons["add-node-button"].tap()
+
+        XCTAssertTrue(app.navigationBars["Add Exit Node"].waitForExistence(timeout: 3))
+        let nameField = app.textFields["Display Name"]
+        nameField.tap()
+        nameField.typeText("demo-manual")
+
+        let idField = app.textFields["Node Identifier"]
+        idField.tap()
+        idField.typeText("nManualUI01")
+
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["demo-manual"].waitForExistence(timeout: 3))
     }
 
     func testHistoryTabShowsEmptyState() {
-        let app = XCUIApplication()
+        let app = launchApp()
         app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(app.staticTexts["No Results"].exists)
+        XCTAssertTrue(app.staticTexts["No Results"].waitForExistence(timeout: 3))
     }
 
     func testBenchmarkTabShowsConfigForm() {
-        let app = XCUIApplication()
+        let app = launchApp()
         app.tabBars.buttons["Benchmark"].tap()
-        XCTAssertTrue(app.buttons["Benchmark All Exit Nodes"].exists)
+        XCTAssertTrue(app.buttons["Benchmark All Exit Nodes"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Configuration"].exists)
+        XCTAssertTrue(app.staticTexts["Target"].exists)
     }
 
-    func testSettingsButtonOpensCredentialSheet() {
-        let app = XCUIApplication()
+    func testSettingsButtonOpensSettingsWithVersionAndTailnet() {
+        let app = launchApp()
         app.tabBars.buttons["Nodes"].tap()
 
         let gear = app.buttons["settings-button"]
-        XCTAssertTrue(gear.exists)
+        XCTAssertTrue(gear.waitForExistence(timeout: 3))
         gear.tap()
 
-        let sheet = app.navigationBars["API Settings"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["Tailnet name"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Version"].waitForExistence(timeout: 3))
     }
 
-    func testSettingsSheetHasTailnetField() {
-        let app = XCUIApplication()
-        app.tabBars.buttons["Nodes"].tap()
-        app.buttons["settings-button"].tap()
+    func testDemoFixturesPopulateNodesAndHistory() {
+        let app = launchApp(arguments: ["--demo-fixtures"])
+        XCTAssertTrue(app.staticTexts["exit-north-1"].waitForExistence(timeout: 3))
 
-        let tailnetField = app.textFields["Tailnet name"]
-        XCTAssertTrue(tailnetField.waitForExistence(timeout: 2))
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["Historical Summary"].waitForExistence(timeout: 3))
     }
 
-    // MARK: - List interaction tests
-
-    func testNodeListIsScrollable() {
+    private func launchApp(arguments: [String] = ["UI-TESTING"]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.tabBars.buttons["Nodes"].tap()
-
-        // When empty, ContentUnavailableView is shown; when populated, a List is shown
-        let list = app.collectionViews.firstMatch
-        let emptyState = app.staticTexts["No Exit Nodes"]
-        let exists = list.waitForExistence(timeout: 2) || emptyState.waitForExistence(timeout: 2)
-        XCTAssertTrue(exists)
+        app.launchArguments = arguments
+        app.launch()
+        return app
     }
 }

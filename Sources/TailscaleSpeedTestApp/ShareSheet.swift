@@ -23,7 +23,9 @@ struct ShareSheet: UIViewControllerRepresentable {
         }
 
         activity.completionWithItemsHandler = { _, _, _, _ in
-            isPresented = false
+            Task { @MainActor in
+                isPresented = false
+            }
         }
 
         container.present(activity, animated: true)

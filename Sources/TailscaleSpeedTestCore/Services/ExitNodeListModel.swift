@@ -12,6 +12,7 @@ public class ExitNodeListModel {
     private let importService: ExitNodeImportService?
     private let apiClient: TailscaleAPIClient?
     private let apiConfig: TailscaleAPIConfiguration?
+    private let validator: ExitNodeValidation
     private var tokenProvider: TailscaleTokenProvider?
     private var tailnet: String?
 
@@ -21,7 +22,8 @@ public class ExitNodeListModel {
         apiClient: TailscaleAPIClient? = nil,
         apiConfig: TailscaleAPIConfiguration? = nil,
         tokenProvider: TailscaleTokenProvider? = nil,
-        tailnet: String? = nil
+        tailnet: String? = nil,
+        validator: ExitNodeValidation = ExitNodeValidation()
     ) {
         self.repository = repository
         self.importService = importService
@@ -29,6 +31,7 @@ public class ExitNodeListModel {
         self.apiConfig = apiConfig
         self.tokenProvider = tokenProvider
         self.tailnet = tailnet
+        self.validator = validator
     }
 
     public func updateCredentials(
@@ -50,6 +53,27 @@ public class ExitNodeListModel {
         isLoading = false
     }
 
+    public func addManualNode(_ node: ExitNode) async throws {
+        try await validator.validateForSave(node, in: repository)
+        try await repository.saveNode(node)
+        nodes = try await repository.listNodes()
+    }
+
+    public func updateManualNode(_ node: ExitNode) async throws {
+        try await validator.validateForUpdate(node, in: repository)
+        try await repository.updateNode(node)
+        nodes = try await repository.listNodes()
+    }
+
+    public func deleteNode(id: ExitNodeIdentifier) async {
+        do {
+            try await repository.deleteNode(id: id)
+            nodes = try await repository.listNodes()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
     public func importFromAPI() async {
         guard let importService, let apiClient else {
             error = "Tailscale API not configured"
@@ -57,21 +81,19 @@ public class ExitNodeListModel {
         }
 
         if let tokenProvider {
+            let trimmedTailnet = tailnet?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let effectiveTailnet = trimmedTailnet.isEmpty ? "-" : trimmedTailnet
             isLoading = true
             error = nil
             do {
                 try await importService.importFromAPI(
                     client: apiClient,
                     tokenProvider: tokenProvider,
-                    tailnet: "-",
+                    tailnet: effectiveTailnet,
                     into: repository
                 )
                 nodes = try await repository.listNodes()
-                if !nodes.isEmpty {
-                    importResultMessage = "Imported \(nodes.count) device\(nodes.count == 1 ? "" : "s")"
-                } else {
-                    importResultMessage = "No devices found in tailnet"
-                }
+                updateImportResultMessage()
             } catch {
                 self.error = error.localizedDescription
             }
@@ -92,9 +114,18 @@ public class ExitNodeListModel {
                 into: repository
             )
             nodes = try await repository.listNodes()
+            updateImportResultMessage()
         } catch {
             self.error = error.localizedDescription
         }
         isLoading = false
+    }
+
+    private func updateImportResultMessage() {
+        if !nodes.isEmpty {
+            importResultMessage = "Imported \(nodes.count) device\(nodes.count == 1 ? "" : "s")"
+        } else {
+            importResultMessage = "No devices found in tailnet"
+        }
     }
 }

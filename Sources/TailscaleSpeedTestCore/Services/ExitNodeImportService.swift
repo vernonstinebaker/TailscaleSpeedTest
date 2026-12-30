@@ -52,13 +52,19 @@ public struct ExitNodeImportService: Sendable {
         into repository: ExitNodeRepository
     ) async throws {
         let imported = mapDTOsToExitNodes(dtos, routes: routes)
-
         let existing = try await repository.listNodes()
+
+        var manualIDs: Set<ExitNodeIdentifier> = []
         for node in existing {
-            try await repository.deleteNode(id: node.id)
+            if node.source == .manual {
+                manualIDs.insert(node.id)
+            } else {
+                try await repository.deleteNode(id: node.id)
+            }
         }
 
-        for node in imported {
+        // Preserve manual entries and manual overrides when an imported device shares the same ID.
+        for node in imported where !manualIDs.contains(node.id) {
             try await repository.saveNode(node)
         }
     }

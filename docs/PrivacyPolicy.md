@@ -39,7 +39,8 @@ OAuth client credentials or API keys are stored in the iOS Keychain (with option
 
 No data is sold, rented, or shared with third parties. Network requests are made only to:
 - `api.tailscale.com` (Tailscale API, for device discovery)
-- `benchmark.example.com` (fixed external benchmark target, if configured)
+- `speed.cloudflare.com` (default benchmark target, if configured)
+- Your configured custom benchmark host (for example `benchmark.example.com`, if configured)
 
 ## Data Retention and Deletion
 

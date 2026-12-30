@@ -6,6 +6,19 @@ public enum CredentialStoreError: Error, Equatable, Sendable {
     case deleteFailed
 }
 
+extension CredentialStoreError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .storeFailed:
+            "Failed to save credential to secure storage."
+        case .retrieveFailed:
+            "Failed to read credential from secure storage."
+        case .deleteFailed:
+            "Failed to delete credential from secure storage."
+        }
+    }
+}
+
 public protocol CredentialStore: Sendable {
     func storeCredential(_ credential: String, for key: String) throws // periphery:ignore
     func retrieveCredential(for key: String) throws -> String? // periphery:ignore
@@ -13,20 +26,21 @@ public protocol CredentialStore: Sendable {
 }
 
 public final class InMemoryCredentialStore: @unchecked Sendable, CredentialStore {
+    private let lock = NSLock()
     private var storage: [String: String] = [:]
 
     public init() {}
 
     public func storeCredential(_ credential: String, for key: String) throws {
-        storage[key] = credential
+        lock.withLock { storage[key] = credential }
     }
 
     public func retrieveCredential(for key: String) throws -> String? {
-        storage[key]
+        lock.withLock { storage[key] }
     }
 
     public func deleteCredential(for key: String) throws {
-        storage[key] = nil
+        lock.withLock { storage[key] = nil }
     }
 }
 
@@ -45,25 +59,38 @@ public final class InMemoryCredentialStore: @unchecked Sendable, CredentialStore
                 throw CredentialStoreError.storeFailed
             }
 
-            try? deleteCredential(for: key)
+            let updateQuery: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: key,
+                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
+            ]
+            let attributesToUpdate: [String: Any] = [
+                kSecValueData as String: data,
+                kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked
+            ]
 
-            var query: [String: Any] = [
+            let updateStatus = SecItemUpdate(updateQuery as CFDictionary, attributesToUpdate as CFDictionary)
+            if updateStatus == errSecSuccess {
+                return
+            }
+
+            var addQuery: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
                 kSecAttrService as String: service,
                 kSecAttrAccount as String: key,
                 kSecValueData as String: data,
                 kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
-                kSecAttrSynchronizable as String: true as Any,
+                kSecAttrSynchronizable as String: true as Any
             ]
 
-            var status = SecItemAdd(query as CFDictionary, nil)
-
-            if status != errSecSuccess {
-                query[kSecAttrSynchronizable as String] = false as Any
-                status = SecItemAdd(query as CFDictionary, nil)
+            var addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+            if addStatus != errSecSuccess, addStatus != errSecDuplicateItem {
+                addQuery[kSecAttrSynchronizable as String] = false as Any
+                addStatus = SecItemAdd(addQuery as CFDictionary, nil)
             }
 
-            guard status == errSecSuccess else {
+            guard addStatus == errSecSuccess else {
                 throw CredentialStoreError.storeFailed
             }
         }
@@ -75,7 +102,7 @@ public final class InMemoryCredentialStore: @unchecked Sendable, CredentialStore
                 kSecAttrAccount as String: key,
                 kSecReturnData as String: true,
                 kSecMatchLimit as String: kSecMatchLimitOne,
-                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
             ]
 
             var result: AnyObject?
@@ -96,7 +123,7 @@ public final class InMemoryCredentialStore: @unchecked Sendable, CredentialStore
                 kSecClass as String: kSecClassGenericPassword,
                 kSecAttrService as String: service,
                 kSecAttrAccount as String: key,
-                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
             ]
 
             let status = SecItemDelete(query as CFDictionary)

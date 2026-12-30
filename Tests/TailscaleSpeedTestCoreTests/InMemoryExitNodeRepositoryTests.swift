@@ -28,10 +28,20 @@ func saveAndListNode() async throws {
 @Test
 func saveMultipleNodes() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node1 = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Alpha", source: .manual,
-                         createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
-    let node2 = ExitNode(id: ExitNodeIdentifier(rawValue: "n2"), displayName: "Bravo", source: .manual,
-                         createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node1 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Alpha",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+    let node2 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n2"),
+        displayName: "Bravo",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node1)
     try await repo.saveNode(node2)
     let nodes = try await repo.listNodes()
@@ -41,8 +51,13 @@ func saveMultipleNodes() async throws {
 @Test
 func getNodeById() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Node 1", source: .manual,
-                        createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Node 1",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node)
     let fetched = try await repo.node(id: ExitNodeIdentifier(rawValue: "n1"))
     #expect(fetched == node)
@@ -58,11 +73,21 @@ func getNodeByIdNotFound() async throws {
 @Test
 func updateNodeModifiesFields() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Old Name", source: .manual,
-                        createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Old Name",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node)
-    let updated = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "New Name", source: .manual,
-                           createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 200))
+    let updated = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "New Name",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 200)
+    )
     try await repo.updateNode(updated)
     let fetched = try await repo.node(id: ExitNodeIdentifier(rawValue: "n1"))
     #expect(fetched?.displayName == "New Name")
@@ -72,8 +97,13 @@ func updateNodeModifiesFields() async throws {
 @Test
 func updateNodeNotFoundThrows() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Lost", source: .manual,
-                        createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Lost",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     do {
         try await repo.updateNode(node)
         Issue.record("Expected error")
@@ -85,8 +115,13 @@ func updateNodeNotFoundThrows() async throws {
 @Test
 func deleteNodeRemovesFromList() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Node 1", source: .manual,
-                        createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Node 1",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node)
     try await repo.deleteNode(id: ExitNodeIdentifier(rawValue: "n1"))
     let nodes = try await repo.listNodes()
@@ -103,11 +138,21 @@ func deleteNonexistentNodeDoesNotThrow() async throws {
 @Test
 func saveDuplicateNodeIdentifierThrows() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "First", source: .manual,
-                        createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "First",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node)
-    let duplicate = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Second", source: .manual,
-                             createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let duplicate = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Second",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     do {
         try await repo.saveNode(duplicate)
         Issue.record("Expected duplicate error")
@@ -119,12 +164,27 @@ func saveDuplicateNodeIdentifierThrows() async throws {
 @Test
 func listNodesReturnsSortedByName() async throws {
     let repo = InMemoryExitNodeRepository()
-    let node1 = ExitNode(id: ExitNodeIdentifier(rawValue: "n3"), displayName: "Charlie", source: .manual,
-                         createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
-    let node2 = ExitNode(id: ExitNodeIdentifier(rawValue: "n1"), displayName: "Alpha", source: .manual,
-                         createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
-    let node3 = ExitNode(id: ExitNodeIdentifier(rawValue: "n2"), displayName: "Bravo", source: .manual,
-                         createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
+    let node1 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n3"),
+        displayName: "Charlie",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+    let node2 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n1"),
+        displayName: "Alpha",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
+    let node3 = ExitNode(
+        id: ExitNodeIdentifier(rawValue: "n2"),
+        displayName: "Bravo",
+        source: .manual,
+        createdAt: Date(timeIntervalSince1970: 100),
+        updatedAt: Date(timeIntervalSince1970: 100)
+    )
     try await repo.saveNode(node1)
     try await repo.saveNode(node2)
     try await repo.saveNode(node3)

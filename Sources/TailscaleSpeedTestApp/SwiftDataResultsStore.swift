@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import TailscaleSpeedTestCore
 
-public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
+public final class SwiftDataResultsStore: ResultsStore, Sendable {
     private let container: ModelContainer
 
     public init() throws {
@@ -27,13 +27,11 @@ public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
     }
 
     public func saveRun(_ run: BenchmarkRun) async throws {
-        // Single runs are saved as batches for consistency
-        let server: String
-        switch run.configuration.targetStrategy {
+        let server: String = switch run.configuration.targetStrategy {
         case let .fixed(identifier):
-            server = identifier
+            UserDefaults.benchmarkHost(from: identifier)
         case .dynamic:
-            server = "dynamic"
+            "dynamic"
         }
         let batch = BenchmarkBatch(
             testServer: server,
@@ -45,7 +43,23 @@ public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
     }
 
     public func deleteRun(id: UUID) async throws {
-        try await deleteBatch(id: id)
+        let batches = try await listBatches()
+        for batch in batches where batch.runs.contains(where: { $0.id == id }) {
+            let remaining = batch.runs.filter { $0.id != id }
+            if remaining.isEmpty {
+                try await deleteBatch(id: batch.id)
+            } else {
+                let updated = BenchmarkBatch(
+                    id: batch.id,
+                    createdAt: batch.createdAt,
+                    testServer: batch.testServer,
+                    configuration: batch.configuration,
+                    runs: remaining,
+                    nodeNames: batch.nodeNames
+                )
+                try await saveBatch(updated)
+            }
+        }
     }
 
     public func listBatches() async throws -> [BenchmarkBatch] {
@@ -68,8 +82,6 @@ public final class SwiftDataResultsStore: ResultsStore, @unchecked Sendable {
 
     public func saveBatch(_ batch: BenchmarkBatch) async throws {
         let context = ModelContext(container)
-
-        // Delete existing batch with same ID to avoid duplicates
         let deleteDescriptor = FetchDescriptor<PersistedBatch>(
             predicate: #Predicate { $0.id == batch.id }
         )

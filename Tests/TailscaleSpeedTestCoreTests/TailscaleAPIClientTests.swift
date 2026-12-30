@@ -20,7 +20,7 @@ func apiClientBuildsCorrectRequestURL() {
 func stubClientReturnsPresetDevices() async throws {
     let expected = [
         TailscaleDeviceDTO(id: "1", nodeId: "n1", name: "node1.ts.net", hostname: "node1"),
-        TailscaleDeviceDTO(id: "2", nodeId: "n2", name: "node2.ts.net", hostname: "node2"),
+        TailscaleDeviceDTO(id: "2", nodeId: "n2", name: "node2.ts.net", hostname: "node2")
     ]
     let client = StubTailscaleAPIClient(result: .success(expected))
     let devices = try await client.fetchDevices(tailnet: "test.ts.net", apiKey: "tskey-test")
@@ -50,4 +50,12 @@ func stubClientReturnsEmptyList() async throws {
 func apiClientConfigurationWithTailnetFormattedAsEmail() {
     let config = TailscaleAPIConfiguration(tailnet: "user@example.com", apiKey: "tskey-test")
     #expect(config.tailnet == "user@example.com")
+    #expect(config.devicesURL.absoluteString.contains("user%40example.com") || config.devicesURL.absoluteString
+        .contains("user@example.com"))
+}
+
+@Test
+func apiClientEncodesPathSegmentsSafely() {
+    let config = TailscaleAPIConfiguration(tailnet: "my tailnet/evil", apiKey: "tskey-test")
+    #expect(config.devicesURL.absoluteString == "https://api.tailscale.com/api/v2/tailnet/my%20tailnet%2Fevil/devices")
 }

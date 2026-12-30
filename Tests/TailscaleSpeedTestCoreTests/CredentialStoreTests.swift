@@ -2,7 +2,8 @@ import Foundation
 @testable import TailscaleSpeedTestCore
 import Testing
 
-@Suite(.serialized) struct CredentialStoreTests {
+@Suite(.serialized)
+struct CredentialStoreTests {
     // MARK: - InMemoryCredentialStore Tests
 
     @Test
@@ -92,4 +93,22 @@ import Testing
             #expect(retrieved == nil)
         }
     #endif
+
+    @Test
+    func inMemoryStoreHandlesConcurrentAccess() async throws {
+        let store = InMemoryCredentialStore()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for idx in 0 ..< 100 {
+                group.addTask {
+                    let key = "key-\(idx % 10)"
+                    try store.storeCredential("val-\(idx)", for: key)
+                    _ = try store.retrieveCredential(for: key)
+                }
+            }
+            try await group.waitForAll()
+        }
+        for bucket in 0 ..< 10 {
+            #expect(try store.retrieveCredential(for: "key-\(bucket)") != nil)
+        }
+    }
 }

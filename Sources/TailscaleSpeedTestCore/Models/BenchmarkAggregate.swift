@@ -18,8 +18,9 @@ public struct BenchmarkAggregate: Codable, Equatable, Hashable, Sendable {
         successCount = successful.count
         failureCount = sampleCount - successCount
 
-        if let start = samples.map(\.startedAt).min(),
-           let end = samples.map(\.endedAt).max()
+        if
+            let start = samples.map(\.startedAt).min(),
+            let end = samples.map(\.endedAt).max()
         {
             duration = end.timeIntervalSince(start)
         } else {
@@ -40,7 +41,7 @@ public struct BenchmarkAggregate: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-private extension Collection where Element == Double {
+private extension Collection<Double> {
     var average: Double? {
         guard !isEmpty else { return nil }
         return reduce(0, +) / Double(count)

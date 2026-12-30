@@ -57,7 +57,7 @@ The product does not try to replace Tailscale, automate unsupported device behav
 - Apple App Intents framework
 - URLSession and Network framework
 - Tailscale admin API
-- dedicated benchmark host such as `benchmark.example.com`
+- dedicated benchmark host such as `benchmark.example.com` (or `https://speed.cloudflare.com` by default)
 
 ### Internal components
 
@@ -206,11 +206,11 @@ Then every benchmark in that run uses the same target definition
 And the run metadata records the fixed target
 
 Scenario: Exclude the benchmark host from a fixed-target run when it is also an exit node
-Given the configured fixed target is hosted on `exit-node-1`
-And `exit-node-1` is also an available exit node
+Given the configured fixed target is hosted on `exit-node-a`
+And `exit-node-a` is also an available exit node
 When the user configures a fixed external-target comparison run against `benchmark.example.com`
-Then the app excludes `exit-node-1` from that run
-Or requires a second target host for measuring `exit-node-1`
+Then the app excludes `exit-node-a` from that run
+Or requires a second target host for measuring `exit-node-a`
 
 Scenario: Configure sample count
 Given the benchmark settings screen

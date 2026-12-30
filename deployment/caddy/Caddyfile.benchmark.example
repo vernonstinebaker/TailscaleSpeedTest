@@ -1,3 +1,4 @@
+# Replace benchmark.example.com with your public HTTPS benchmark hostname.
 benchmark.example.com {
     reverse_proxy 127.0.0.1:9387
 }
