@@ -24,6 +24,7 @@ struct AppDependencies {
     private static let logger = Logger(subsystem: "plus.agility.TailscaleSpeedTest", category: "app-dependencies")
 
     let isDemoMode: Bool
+    let isUITesting: Bool
     let runner: BenchmarkRunner
     let store: ResultsStore
     let repository: ExitNodeRepository
@@ -31,9 +32,23 @@ struct AppDependencies {
     let configModel: BenchmarkConfigModel
     let historyModel: ResultsHistoryModel
 
-    init(isDemoMode: Bool = DemoFixtureData.isEnabled) {
+    init(
+        isDemoMode: Bool = DemoFixtureData.isEnabled,
+        isUITesting: Bool = ProcessInfo.processInfo.arguments.contains("UI-TESTING")
+    ) {
         self.isDemoMode = isDemoMode
-        let services = isDemoMode ? Self.makeDemoServices() : Self.makeLiveServices()
+        self.isUITesting = isUITesting
+        let services: Services = if isDemoMode {
+            Self.makeDemoServices()
+        } else if isUITesting {
+            Services(
+                repository: InMemoryExitNodeRepository(),
+                store: InMemoryResultsStore(),
+                runner: StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
+            )
+        } else {
+            Self.makeLiveServices()
+        }
         runner = services.runner
         store = services.store
         repository = services.repository
@@ -51,7 +66,7 @@ struct AppDependencies {
         )
         historyModel = ResultsHistoryModel(store: services.store)
 
-        if !isDemoMode {
+        if !isDemoMode, !isUITesting {
             ShortcutBatchOrchestrator.shared.configure(
                 runner: services.runner,
                 store: services.store,
@@ -67,21 +82,14 @@ struct AppDependencies {
     }
 
     private static func makeDemoServices() -> Services {
-        let memoryRepo = InMemoryExitNodeRepository()
-        let memoryStore = InMemoryResultsStore()
-        let demoRun = DemoFixtureData.makeBatches().first?.runs.first
-        let runner: BenchmarkRunner = if let demoRun {
+        let demoNodes = DemoFixtureData.makeNodes()
+        let demoBatches = DemoFixtureData.makeBatches()
+        let memoryRepo = InMemoryExitNodeRepository(initialNodes: demoNodes)
+        let memoryStore = InMemoryResultsStore(initialBatches: demoBatches)
+        let runner: BenchmarkRunner = if let demoRun = demoBatches.first?.runs.first {
             StubBenchmarkRunner(stubResult: .success(demoRun))
         } else {
             StubBenchmarkRunner(stubResult: .failure(BenchmarkRunnerError.invalidResponse))
-        }
-        Task {
-            for node in DemoFixtureData.makeNodes() {
-                try? await memoryRepo.saveNode(node)
-            }
-            for batch in DemoFixtureData.makeBatches() {
-                try? await memoryStore.saveBatch(batch)
-            }
         }
         return Services(repository: memoryRepo, store: memoryStore, runner: runner)
     }

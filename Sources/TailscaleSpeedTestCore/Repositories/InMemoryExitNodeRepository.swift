@@ -3,7 +3,11 @@ import Foundation
 public final actor InMemoryExitNodeRepository: ExitNodeRepository {
     private var nodes: [ExitNodeIdentifier: ExitNode] = [:]
 
-    public init() {}
+    public init(initialNodes: [ExitNode] = []) {
+        for node in initialNodes {
+            nodes[node.id] = node
+        }
+    }
 
     public func listNodes() async throws -> [ExitNode] {
         nodes.values.sorted()

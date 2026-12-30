@@ -4,7 +4,14 @@ public final actor InMemoryResultsStore: ResultsStore {
     private var runs: [UUID: BenchmarkRun] = [:]
     private var batches: [UUID: BenchmarkBatch] = [:]
 
-    public init() {}
+    public init(initialRuns: [BenchmarkRun] = [], initialBatches: [BenchmarkBatch] = []) {
+        for run in initialRuns {
+            runs[run.id] = run
+        }
+        for batch in initialBatches {
+            batches[batch.id] = batch
+        }
+    }
 
     public func listRuns() async throws -> [BenchmarkRun] {
         runs.values.sorted { $0.createdAt > $1.createdAt }

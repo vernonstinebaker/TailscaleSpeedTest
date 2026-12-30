@@ -6,6 +6,9 @@ public final class SwiftDataResultsStore: ResultsStore, Sendable {
     private let container: ModelContainer
 
     public init() throws {
+        if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            try FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        }
         let schema = Schema([PersistedBatch.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         container = try ModelContainer(for: schema, configurations: [config])

@@ -31,32 +31,12 @@ struct NodeListView: View {
     var body: some View {
         ZStack {
             List {
-                if model.nodes.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Exit Nodes", systemImage: "network.slash")
-                    } description: {
-                        Text("Import devices from the Tailscale API or add an exit node manually.")
-                    } actions: {
-                        Button("Add Manual Node") {
-                            showingAddSheet = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("Configure API") {
-                            onOpenSettings()
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                } else if filteredNodes.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } else {
+                if !filteredNodes.isEmpty {
                     ForEach(filteredNodes) { node in
                         NavigationLink(value: node) {
                             NodeRow(node: node)
                         }
+                        .accessibilityIdentifier("node-row-\(node.displayName)")
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
                                 nodePendingDeletion = node
@@ -76,6 +56,26 @@ struct NodeListView: View {
             .searchable(text: $searchText, prompt: "Search exit nodes")
             .refreshable {
                 await model.importFromAPI()
+            }
+            .overlay {
+                if model.nodes.isEmpty, !model.isLoading {
+                    ContentUnavailableView {
+                        Label("No Exit Nodes", systemImage: "network.slash")
+                    } description: {
+                        Text("Import devices from the Tailscale API or add an exit node manually.")
+                    } actions: {
+                        Button("Add Manual Node") {
+                            showingAddSheet = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Configure API") {
+                            onOpenSettings()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else if filteredNodes.isEmpty, !model.isLoading {
+                    ContentUnavailableView.search(text: searchText)
+                }
             }
 
             if model.isLoading, model.nodes.isEmpty {

@@ -88,7 +88,12 @@ struct RootView: View {
             await dependencies.listModel.loadNodes()
             await dependencies.historyModel.loadBatches()
 
-            if dependencies.isDemoMode || ProcessInfo.processInfo.arguments.contains("UI-TESTING") {
+            if ProcessInfo.processInfo.arguments.contains("--demo-onboarding") {
+                showingOnboarding = true
+                return
+            }
+
+            if dependencies.isDemoMode || dependencies.isUITesting {
                 return
             }
 
