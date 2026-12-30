@@ -23,7 +23,7 @@
 ### Baseline Audit Findings
 - Missing `LICENSE` (MIT), `.swiftformat`, `Makefile`, `Assets.xcassets/AppIcon.appiconset/`, `Inject Git Version` build phase, `DESIGN.md`
 - Committed `legacy-team-id` in `TailscaleSpeedTest.xcodeproj/project.xcproj`
-- Private references to redact: hardcoded `exit-node-1` in `BatchBenchmarkRunner.swift`, `exit-node-1`/`exit-node-4`/`exit-node-5` in docs/tests, `http://git.example.com/...` and `User=benchmark` in `deployment/deploy-benchmark.sh`
+- Private references to redact: hardcoded personal hostname in `BatchBenchmarkRunner.swift`, personal aliases in docs/tests, private git server URL and username in `deployment/deploy-benchmark.sh`
 - Remaining XCTest unit tests: `Tests/TailscaleSpeedTestCoreTests/BenchmarkExporterTests.swift`, `Tests/TailscaleSpeedTestAppTests/AppViewModelTests.swift` (`NavigationUITests.swift` stays XCTest/XCUIAutomation)
 - Functional/concurrency bugs cataloged in `ISSUES.md`
 
@@ -45,3 +45,12 @@
 - `swift test`: `196 tests in 4 suites passed` (0.139s)
 - 5/5 mutation checks caught & restored cleanly (including runtime M5 RFC 4180 quoting check)
 - `xcodebuild build` (iOS Simulator): `** BUILD SUCCEEDED **` (0 warnings)
+
+## 2026-12-30 — Phase 3: 5 UI/UX QA & Polish Rounds (Remote Simulators)
+
+- **Round 1 (`434139d`)**: Fixed async demo fixture seeding race (`initialNodes`/`initialBatches`), isolated `UI-TESTING` to empty in-memory storage, ensured `Library/Application Support` exists before SwiftData init (`ISS-026`..`ISS-028`), centered `ContentUnavailableView`, added `--demo-onboarding` and screenshot capture harness.
+- **Round 2**: Re-ran on isolated iPhone 17 Pro Max (iOS 27.0) simulator — 5/5 app tests + 8/8 UI tests passed, 13 Light + 13 Dark screenshots inspected. Logged `ISS-029`..`ISS-035` (needle bars/legend, clipped History grid header on iPhone, Onboarding Skip below fold, Settings title/Clear/Copy, flat CTAs, stretched `List` `Label`s, Light-mode contrast).
+- **Round 3 (`22ab979`)**: Adaptive WCAG AA `AppTheme` Light/Dark palette, categorical `S1`/`S2`/`S3` Swift Charts with legend & monotone area latency chart, responsive `SortableSummaryTable` (compact rows on iPhone, 7-column Grid on iPad), separated History sections, Onboarding Skip toolbar action, inline Settings title + disabled Clear + Copy Version Info, prominent CTAs, tight badge `HStack`s, Copy Name & Copy IP in Guided Benchmark. Verified 5/5 + 8/8 passed, 14 Light + 14 Dark PNGs inspected. Logged `ISS-036`..`ISS-038`.
+- **Round 4 (`c84822d`)**: Fixed latency `AreaMark` baseline bleed (`yStart: lowerBound` + gradient fade), added `AppTheme.onAccent` (`#FFFFFF` Light / `#042F2E` Dark, 10.8:1 contrast on `#2DD4BF`), upgraded compact subline to `.secondary`. Verified 5/5 + 8/8 passed on iPhone 17 Pro Max (14 Light + 14 Dark PNGs clean). Caught `ISS-039` (iPad sheet clipping `About`/`Get Started`) and `ISS-040` (iPadOS 27 floating pill tab bar outside `app.tabBars`).
+- **Round 5 (`633d741`)**: Applied `.presentationSizing(.page)` to Settings and Onboarding sheets and added `tabButton(_:in:)` fallback in `NavigationUITests`. Verified on BOTH iPad Pro 13-inch (M5) (5/5 app + 8/8 UI tests, 14 Light + 14 Dark PNGs) AND iPhone 17 Pro Max (5/5 app + 8/8 UI tests, 14 Light PNGs). Inspected Settings, Onboarding, History 7-col Grid, Batch Detail, Benchmark, Guided Benchmark, and Swift Charts across Light & Dark — 0 functional bugs, 0 visual flaws.
+- Curated 11 synthetic screenshots into `docs/screenshots/`; scrubbed residual private references from repo markdown docs; noted `Scripts/periphery-isolated.sh` needs updating for Swift 6.4's `.build/out` index store layout.

@@ -11,7 +11,7 @@ Architectural and product decisions made during modernization.
 - **Rationale:** Preserves compatibility with `deployment/Dockerfile.build` and `deployment/deploy-benchmark.sh` without breaking external build paths.
 
 ## DEC-003 — Exclude benchmark target host generically (no hardcoded personal hostname)
-- **Decision:** Change `BatchBenchmarkRunner`'s default `excludedHostnames` from `["exit-node-1"]` to `[]`, and automatically exclude any exit node whose `tailscaleIP`, `displayName`, or `tailscaleDeviceName` matches the configured benchmark target URL's host.
+- **Decision:** Change `BatchBenchmarkRunner`'s default `excludedHostnames` from a hardcoded personal hostname to `[]`, and automatically exclude any exit node whose `tailscaleIP`, `displayName`, or `tailscaleDeviceName` matches the configured benchmark target URL's host.
 - **Rationale:** Removes private hostname leakage from public source while enforcing the product invariant that a colocated benchmark host is not benchmarked against itself.
 
 ## DEC-004 — Preserve manual exit nodes during API import

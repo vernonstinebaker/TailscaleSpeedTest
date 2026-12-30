@@ -8,11 +8,12 @@ TailscaleSpeedTest is a precision network utility for iPhone and iPad. Its visua
 
 - **App Icon:** Full-bleed midnight-indigo to slate-navy canvas with a luminous cyan-teal-to-sky-blue speedometer arc, five connected mesh nodes radiating from a central hub, and a tapered ice-white/amber velocity needle. No text, no baked-in rounded corners, no alpha channel.
 - **Accent Palette:**
-  - Primary Accent: Teal-cyan (`#0D9488` in Light mode for WCAG AA contrast on white; `#2DD4BF` in Dark mode on deep slate/black).
-  - Download Throughput: Sky/Blue (`#0284C7` Light / `#38BDF8` Dark).
-  - Upload Throughput: Emerald (`#059669` Light / `#34D399` Dark).
-  - Latency: Amber (`#D97706` Light / `#FBBF24` Dark).
-  - Destructive / Failure: System Red.
+  - Primary Accent: Teal (`#0F766E` in Light mode for WCAG AA contrast on white; `#2DD4BF` in Dark mode on deep slate/black).
+  - On-Accent Label: `#FFFFFF` in Light mode; `#042F2E` in Dark mode (10.8:1 contrast on `#2DD4BF`).
+  - Download Throughput: Sky Blue (`#0369A1` Light / `#38BDF8` Dark).
+  - Upload Throughput: Emerald (`#047857` Light / `#34D399` Dark).
+  - Latency: Amber (`#B45309` Light / `#FBBF24` Dark).
+  - Destructive / Failure: Red (`#B91C1C` Light / `#F87171` Dark).
 - **Light & Dark Appearances:** Both appearances use native semantic system backgrounds (`systemGroupedBackground`, `secondarySystemGroupedBackground`, `label`, `secondaryLabel`) paired with tuned Light/Dark accents so contrast remains >= 4.5:1 for primary and secondary text.
 
 ## Typography & Numerals
@@ -26,8 +27,8 @@ TailscaleSpeedTest is a precision network utility for iPhone and iPad. Its visua
 - **3-tab native architecture (`TabView`):**
   1. **Nodes** — exit-node inventory (API-imported + manual fallback/overrides), search, add/edit/delete manual nodes, swipe actions, pull-to-refresh, Settings toolbar button.
   2. **Benchmark** — target summary card, sample count & timeout controls, batch trigger (Manual Guided or Shortcuts orchestration), active automated batch progress, comparison table, CSV share.
-  3. **History** — searchable list of completed batches, collapsible horizontal-scroll summary table, run detail with Swift Charts throughput & latency visualizations, CSV export.
-- **iPad & Large Screens:** Full orientation support, horizontal-scroll tables when compact, native `ShareLink` / popover-safe sharing, single `NavigationStack` per tab (no nested stacks).
+  3. **History** — searchable list of completed batches, responsive summary table (compact stacked rows on iPhone, full 7-column sortable Grid on iPad), run detail with Swift Charts throughput & latency visualizations, CSV export.
+- **iPad & Large Screens:** Full orientation support, page-sized modal sheets for Settings and Onboarding, native `ShareLink` / popover-safe sharing, single `NavigationStack` per tab (no nested stacks).
 - **Forms & Sheets:** Clean grouped inset lists, explicit **Save** / **Cancel** semantics (Cancel discards edits), shared credential form fields across Onboarding and Settings.
 
 ## States & Craft

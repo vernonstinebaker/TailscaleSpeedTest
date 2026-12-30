@@ -6,12 +6,12 @@
 | Field | Value |
 |---|---|
 | Status | `in_progress` |
-| Current phase | Phase 2 Complete — Starting Phase 3 UI/QA Rounds & Remote Simulator Verification |
-| Next step | Confirm 5/5 mutation checks, commit Phase 1-2 milestone, then run 5 full UI/UX QA rounds on remote desktop Mac over SSH |
-| Last verified commit | `def9466` |
+| Current phase | Phase 4 — Release Build, Device Install & Publishing |
+| Next step | Build iOS Release (`generic/platform=iOS`), verify seal/stamp, install on connected physical devices, push to remote source of truth & mirror, update portfolio |
+| Last verified commit | `633d741` |
 | Build/Test gate | `swift build && swift test`; `xcodebuild` (iOS Simulator/Device) + `swiftlint --strict` + `swiftformat Sources Tests --lint` |
-| Last verification | 2026-12-30: `swift build` OK, `swift test` 196/196 passed, `swiftlint --strict` 0 violations (84 files), `swiftformat` 0 issues, iOS Simulator build SUCCEEDED (0 warnings) |
-| Files currently dirty | Phase 1-2 modernization changes (pending mutation checks & commit) |
+| Last verification | 2026-12-30: `swiftformat` 0/85, `swiftlint --strict` 0/85, `swift test` 196/196, 5/5 mutation checks, Round 5 remote iPad Pro 13-inch (M5) + iPhone 17 Pro Max: 5/5 app + 8/8 UI tests passed, 42 screenshots inspected |
+| Files currently dirty | Docs & curated synthetic screenshots (`docs/screenshots/`) |
 | Blockers | Local SwiftPM bare cache for `async-http-client` is empty/corrupt; bypassed cleanly with `-clonedSourcePackagesDirPath /tmp/tst-spm-cache -disablePackageRepositoryCache` |
 
 **Status values:** `not_started` · `in_progress` · `blocked` · `phase_complete` · `done`.
@@ -187,7 +187,7 @@ Goal: create a deterministic, testable benchmarking engine.
 - [x] Implement `POST /upload` (returns bytes_received JSON, 10MB max)
 - [x] Add cache-busting and no-store behavior (Cache-Control headers on all responses)
 - [ ] Add service-level tests for endpoint semantics (deferred — use manual curl validation)
-- [ ] Document deployment behind Caddy on `benchmark.example.com` (deferred)
+- [ ] Document deployment behind Caddy on a custom HTTPS domain (deferred)
 
 Exit criteria:
 - [x] benchmark logic can run without any Tailscale-specific dependency
@@ -415,11 +415,11 @@ Before ending a session:
 - [x] Remove unused code / compiler warnings; run `swiftlint --strict` and `swiftformat --lint`
 
 ### Phase 3: Craft, QA & Polish
-- [ ] Run 5 full test/fix/polish rounds: clean Release builds (0 warnings, `codesign --verify --deep --strict`), synthetic-fixture screenshots (Light/Dark, small/large windows, iPhone/iPad where supported), edge/error/offline stress tests, `ISSUES.md` fixes
-- [ ] Keep `README.md`, `DESIGN.md` (if UI app), `ISSUES.md`, `DECISIONS.md`, `PROGRESS.md`, and `NEEDS_HUMAN.md` current
+- [x] Run 5 full test/fix/polish rounds: clean Release builds (0 warnings, `codesign --verify --deep --strict`), synthetic-fixture screenshots (Light/Dark, small/large windows, iPhone/iPad where supported), edge/error/offline stress tests, `ISSUES.md` fixes
+- [x] Keep `README.md`, `DESIGN.md` (if UI app), `ISSUES.md`, `DECISIONS.md`, `PROGRESS.md`, and `NEEDS_HUMAN.md` current
 
 ### Phase 4: Visibility-Compliant Publishing
-- [ ] Push `main` to Gitea (`git-server`) source of truth
+- [ ] Push `main` to private self-hosted git source of truth
 - [ ] Create/verify public GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`) and confirm matching HEAD
-- [ ] Update `~/Programming/Websites/portfolio` (`index.html`, `projects/`, `assets/`, `data/stats-config.json`, `data/stats.js`) following `portfolio/AGENTS.md` and `portfolio/PLAN.md`
+- [ ] Update portfolio (`index.html`, `projects/tailscalespeedtest.html`, `assets/`, `data/stats-config.json`, `data/stats.js`) following portfolio rules
 <!-- FLEET-MODERNIZATION-CHECKLIST-END -->

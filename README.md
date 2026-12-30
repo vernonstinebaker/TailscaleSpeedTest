@@ -20,7 +20,7 @@ TailscaleSpeedTest is an iOS and iPadOS SwiftUI utility for benchmarking Tailsca
 - **Manual Guided Batch & Shortcuts automation:**
   - **Switch Manually:** Guided step-by-step flow that lets you copy each node name, switch in the Tailscale app, wait for stabilization, and record the whole batch in one comparable History entry.
   - **Automate via Shortcuts:** Uses `shortcuts://x-callback-url/run-shortcut` with `tailscalespeedtest://batch/continue` and `/error` callbacks (plus `RunBenchmarkIntent` for standalone Shortcuts workflows).
-- **Results History & Charts:** Searchable batch list, sortable comparison tables (with horizontal scroll on compact screens), Swift Charts throughput and latency graphs with VoiceOver summaries, and RFC 4180 CSV export.
+- **Results History & Charts:** Searchable batch list, responsive sortable summary table (zero-clip compact rows on iPhone, full 7-column grid on iPad), Swift Charts throughput and latency graphs with VoiceOver summaries, and RFC 4180 CSV export.
 - **Onboarding & First-Launch Choice:** Enter Tailscale API credentials on launch or tap **Skip for Now (Manual Mode)**.
 - **Version Stamp:** Conditional `Inject Git Version` build phase stamps `CFBundleShortVersionString` (`YYYY.M.D`), `CFBundleVersion` (`YYYYMMDDNN`), and `GitCommit` only when changed (preserving the incremental CodeSign seal), displayed under **Settings -> About**.
 
@@ -78,9 +78,29 @@ xcodebuild build \
   -destination 'generic/platform=iOS Simulator'
 ```
 
+## Screenshots (Synthetic Demo Fixtures)
+
+All screenshots use synthetic in-memory fixtures (`--demo-fixtures`) — no live tailnet hostnames, IPs, or credentials.
+
+| iPhone Nodes (Light / Dark) | iPhone History (Light / Dark) | iPhone Run Charts (Light / Dark) |
+|---|---|---|
+| <img src="docs/screenshots/iphone-nodes-light.png" width="180" alt="iPhone Nodes Light" /> <img src="docs/screenshots/iphone-nodes-dark.png" width="180" alt="iPhone Nodes Dark" /> | <img src="docs/screenshots/iphone-history-light.png" width="180" alt="iPhone History Light" /> <img src="docs/screenshots/iphone-history-dark.png" width="180" alt="iPhone History Dark" /> | <img src="docs/screenshots/iphone-run-detail-charts-light.png" width="180" alt="iPhone Throughput Chart Light" /> <img src="docs/screenshots/iphone-run-detail-latency-dark.png" width="180" alt="iPhone Latency Chart Dark" /> |
+
+| iPad History (7-column Grid, Light) | iPad Run Detail Charts (Dark) | iPad Settings & Version (Light) |
+|---|---|---|
+| <img src="docs/screenshots/ipad-history-light.png" width="260" alt="iPad History Light" /> | <img src="docs/screenshots/ipad-run-detail-dark.png" width="260" alt="iPad Run Detail Dark" /> | <img src="docs/screenshots/ipad-settings-light.png" width="260" alt="iPad Settings Light" /> |
+
 ## Synthetic Demo Fixtures
 
 Launch with `--demo-fixtures` to populate in-memory sample exit nodes and benchmark batches using synthetic data (`exit-north-1`, `exit-east-2`, `exit-west-3`, `benchmark.example.com`) without touching persisted storage or credentials.
+
+## Verification
+
+- `swift test`: 196 Swift Testing tests across 4 suites (plus 5/5 mutation checks caught)
+- `TailscaleSpeedTestTests` (iOS Simulator): 5 Swift Testing tests
+- `TailscaleSpeedTestUITests` (iPhone 17 Pro Max & iPad Pro 13-inch M5 Simulators): 8 XCUIAutomation tests including Light & Dark synthetic screenshot capture
+- `swiftlint --strict`: 0 violations across 85 files
+- `swiftformat Sources Tests --lint`: 0 files require formatting
 
 ## Documentation
 

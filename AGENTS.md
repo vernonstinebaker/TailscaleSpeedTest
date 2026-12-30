@@ -216,11 +216,11 @@ Reference repositories: `~/Programming/Swift/AGENTS.md`, `~/Programming/Swift/LL
 
 ### Visibility & Privacy
 - **Visibility tier:** Public + Portfolio-eligible (verify Gitea → GitHub mirror; add to portfolio if ready)
-- **Source of truth:** Gitea (`git-server`) with GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`).
+- **Source of truth:** Private self-hosted git remote with GitHub push mirror (`sync_on_commit: true`, `interval: "8h0m0s"`).
 - **Portfolio:** Eligible for `~/Programming/Websites/portfolio` — follow `portfolio/AGENTS.md` and `portfolio/PLAN.md` (use synthetic fixtures only, never expose private hostnames/IPs/Gitea/local paths).
 - **License:** MIT (add `LICENSE` if missing and no upstream conflict).
 - **Redaction:** Never expose private hostnames, LAN/Tailscale IPs, team IDs, tokens, or personal paths.
-- **Current remotes:** `git@git.example.com:example/TailscaleSpeedTest.git`
+- **Current remotes:** Configured in local git config (not hardcoded in repo docs).
 
 ### Skills to Consult
 Load the relevant skills from `~/.agents/skills/` before editing code or tests:
