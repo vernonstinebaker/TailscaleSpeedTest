@@ -24,23 +24,20 @@ struct OnboardingView: View {
         NavigationStack {
             Form {
                 Section {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         Image(systemName: "speedometer")
-                            .font(.system(size: 52))
+                            .font(.system(size: 40))
                             .foregroundStyle(AppTheme.accent)
                             .accessibilityHidden(true)
                         Text("Tailscale Speed Test")
                             .font(.title2.bold())
-                        Text(
-                            "Compare exit node performance across your tailnet. " +
-                                "Connect your Tailscale API credentials or skip to add nodes manually."
-                        )
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                        Text("Connect Tailscale API credentials to import nodes, or skip to add nodes manually.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 2)
                 }
                 .listRowBackground(Color.clear)
 
@@ -59,19 +56,24 @@ struct OnboardingView: View {
                         Text("Get Started")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
                     }
+                    .buttonStyle(.borderedProminent)
                     .disabled(!model.isConfigured)
-
-                    Button("Skip for Now (Manual Mode)") {
-                        onSkip()
-                        dismiss()
-                    }
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
             }
             .navigationTitle("Welcome")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Skip") {
+                        onSkip()
+                        dismiss()
+                    }
+                }
+            }
             .alert(
                 "Unable to Save Credentials",
                 isPresented: Binding(

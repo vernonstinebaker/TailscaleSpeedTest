@@ -82,43 +82,50 @@ struct GuidedBatchBenchmarkView: View {
     }
 
     private func promptSection(node: ExitNode, index: Int, total: Int) -> some View {
-        Section("Step \(index) of \(total)") {
-            ProgressView(value: Double(max(index - 1, 0)), total: Double(max(total, 1)))
-                .tint(AppTheme.accent)
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Step \(index) of \(total)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(max(index - 1, 0))/\(total) done")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                }
+                ProgressView(value: Double(max(index - 1, 0)), total: Double(max(total, 1)))
+                    .tint(AppTheme.accent)
+            }
+            .padding(.vertical, 2)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(node.displayName)
-                    .font(.headline)
+                    .font(.title3.weight(.semibold))
                 if let ip = node.tailscaleIP {
                     Text(ip)
-                        .font(.caption.monospaced())
+                        .font(.footnote.monospaced())
                         .foregroundStyle(.secondary)
                 }
-                Label(
-                    "Switch to this exit node in the Tailscale app, wait 5–10 seconds, then benchmark.",
-                    systemImage: "arrow.up.forward.app"
-                )
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "arrow.up.forward.app")
+                        .foregroundStyle(AppTheme.accent)
+                    Text("Switch to this exit node in the Tailscale app, wait 5–10 seconds, then benchmark.")
+                        .foregroundStyle(.secondary)
+                }
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
 
-            Button {
-                UIPasteboard.general.string = node.displayName
-                copiedTarget = node.displayName
-            } label: {
-                Label(
-                    copiedTarget == node.displayName ? "Copied \(node.displayName)" : "Copy Node Name",
-                    systemImage: copiedTarget == node.displayName ? "checkmark" : "doc.on.doc"
-                )
-            }
+            copyButtonsRow(for: node)
 
             Button {
                 copiedTarget = nil
                 Task { await model.measureCurrentNode() }
             } label: {
                 Text("Benchmark This Node")
+                    .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
             }
             .buttonStyle(.borderedProminent)
             .disabled(model.isMeasuring)
@@ -129,6 +136,36 @@ struct GuidedBatchBenchmarkView: View {
             }
             .frame(maxWidth: .infinity)
             .foregroundStyle(.secondary)
+        }
+    }
+
+    private func copyButtonsRow(for node: ExitNode) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                UIPasteboard.general.string = node.displayName
+                copiedTarget = "name"
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: copiedTarget == "name" ? "checkmark" : "doc.on.doc")
+                    Text(copiedTarget == "name" ? "Copied Name" : "Copy Name")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+
+            if let ip = node.tailscaleIP {
+                Button {
+                    UIPasteboard.general.string = ip
+                    copiedTarget = "ip"
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: copiedTarget == "ip" ? "checkmark" : "doc.on.doc")
+                        Text(copiedTarget == "ip" ? "Copied IP" : "Copy IP")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
         }
     }
 

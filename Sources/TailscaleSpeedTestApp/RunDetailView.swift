@@ -10,7 +10,7 @@ struct RunDetailView: View {
             Section("Node") {
                 row("Identifier", run.exitNodeID.rawValue, monospaced: true)
                 row("Target", run.configuration.targetStrategyLabel, monospaced: true)
-                row("Verification", verificationText, monospaced: false)
+                row("Verification", verificationText)
             }
 
             Section("Configuration") {
@@ -72,48 +72,53 @@ struct RunDetailView: View {
 
             if !chartSamples.isEmpty {
                 Section("Throughput by Sample") {
-                    Chart(chartSamples) { sample in
+                    Chart(throughputBars) { bar in
                         BarMark(
-                            x: .value("Sample", sample.index),
-                            y: .value("Mbps", sample.download)
+                            x: .value("Sample", bar.sampleLabel),
+                            y: .value("Mbps", bar.mbps)
                         )
-                        .foregroundStyle(AppTheme.download)
-                        .position(by: .value("Metric", "Download"))
-                        BarMark(
-                            x: .value("Sample", sample.index),
-                            y: .value("Mbps", sample.upload)
-                        )
-                        .foregroundStyle(AppTheme.upload)
-                        .position(by: .value("Metric", "Upload"))
+                        .foregroundStyle(by: .value("Metric", bar.metric))
+                        .position(by: .value("Metric", bar.metric))
+                        .cornerRadius(6)
                     }
-                    .frame(height: 200)
-                    .chartXAxis {
-                        AxisMarks(values: chartSamples.map(\.index))
-                    }
+                    .chartForegroundStyleScale([
+                        "Download": AppTheme.download,
+                        "Upload": AppTheme.upload
+                    ])
                     .chartYAxisLabel("Mbps")
-                    .chartLegend(position: .bottom)
+                    .chartLegend(position: .bottom, spacing: 12)
+                    .frame(height: 220)
+                    .padding(.vertical, 4)
                     .accessibilityLabel("Throughput chart")
                     .accessibilityValue(throughputSummary)
                 }
 
                 Section("Latency by Sample") {
                     Chart(chartSamples) { sample in
+                        AreaMark(
+                            x: .value("Sample", sample.label),
+                            y: .value("ms", sample.latency)
+                        )
+                        .foregroundStyle(AppTheme.latency.opacity(0.16))
+                        .interpolationMethod(.monotone)
                         LineMark(
-                            x: .value("Sample", sample.index),
+                            x: .value("Sample", sample.label),
                             y: .value("ms", sample.latency)
                         )
                         .foregroundStyle(AppTheme.latency)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5))
+                        .interpolationMethod(.monotone)
                         PointMark(
-                            x: .value("Sample", sample.index),
+                            x: .value("Sample", sample.label),
                             y: .value("ms", sample.latency)
                         )
                         .foregroundStyle(AppTheme.latency)
+                        .symbolSize(48)
                     }
-                    .frame(height: 200)
-                    .chartXAxis {
-                        AxisMarks(values: chartSamples.map(\.index))
-                    }
+                    .chartYScale(domain: latencyDomain)
                     .chartYAxisLabel("ms")
+                    .frame(height: 200)
+                    .padding(.vertical, 4)
                     .accessibilityLabel("Latency chart")
                     .accessibilityValue(latencySummary)
                 }
@@ -125,6 +130,7 @@ struct RunDetailView: View {
         }
         .navigationTitle("Run Detail")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private var verificationText: String {
@@ -153,6 +159,22 @@ struct RunDetailView: View {
                     latency: sample.latencyMilliseconds ?? 0
                 )
             }
+    }
+
+    private var throughputBars: [ThroughputBar] {
+        chartSamples.flatMap { sample in
+            [
+                ThroughputBar(sampleLabel: sample.label, metric: "Download", mbps: sample.download),
+                ThroughputBar(sampleLabel: sample.label, metric: "Upload", mbps: sample.upload)
+            ]
+        }
+    }
+
+    private var latencyDomain: ClosedRange<Double> {
+        let values = chartSamples.map(\.latency)
+        let minVal = max((values.min() ?? 0) - 5, 0)
+        let maxVal = max((values.max() ?? 10) + 5, minVal + 10)
+        return minVal ... maxVal
     }
 
     private var throughputSummary: String {
@@ -221,8 +243,22 @@ private struct ChartSample: Identifiable {
         index
     }
 
+    var label: String {
+        "S\(index)"
+    }
+
     let index: Int
     let download: Double
     let upload: Double
     let latency: Double
+}
+
+private struct ThroughputBar: Identifiable {
+    var id: String {
+        "\(sampleLabel)-\(metric)"
+    }
+
+    let sampleLabel: String
+    let metric: String
+    let mbps: Double
 }

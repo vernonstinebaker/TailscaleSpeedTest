@@ -50,6 +50,7 @@
         { "path": "ShortcutBatchOrchestrator.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
         { "path": "SingleNodeBenchmarkView.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
         { "path": "SortableBatchComparisonTable.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
+        { "path": "SortableSummaryTable.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
         { "path": "SwiftDataResultsStore.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
         { "path": "TailscaleSpeedTestApp.swift", "target-membership": [ "TailscaleSpeedTest/compile-sources" ] },
       ],

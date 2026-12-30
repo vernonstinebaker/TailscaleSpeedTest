@@ -90,78 +90,80 @@ final class NavigationUITests: XCTestCase {
         // Empty state
         let emptyApp = launchApp(arguments: ["UI-TESTING"])
         XCTAssertTrue(emptyApp.staticTexts["No Exit Nodes"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-nodes-empty")
+        attachScreenshot("\(prefix)-nodes-empty", from: emptyApp)
         emptyApp.terminate()
 
         // Onboarding
         let onboardingApp = launchApp(arguments: ["--demo-onboarding"])
         XCTAssertTrue(onboardingApp.navigationBars["Welcome"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-onboarding")
+        attachScreenshot("\(prefix)-onboarding", from: onboardingApp)
         onboardingApp.terminate()
 
         // Populated demo fixtures across all screens
         let app = launchApp(arguments: ["--demo-fixtures"])
         let northRow = app.buttons["node-row-exit-north-1"].firstMatch
         XCTAssertTrue(northRow.waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-nodes")
+        attachScreenshot("\(prefix)-nodes", from: app)
 
         // Settings sheet
         app.buttons["settings-button"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-settings")
+        attachScreenshot("\(prefix)-settings", from: app)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(northRow.waitForExistence(timeout: 5))
 
         // Add Manual Node sheet
         app.buttons["add-node-button"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Add Exit Node"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-add-node")
+        attachScreenshot("\(prefix)-add-node", from: app)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(northRow.waitForExistence(timeout: 5))
 
         // Single Node Benchmark
         northRow.tap()
         XCTAssertTrue(app.navigationBars["exit-north-1"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-single-node")
+        attachScreenshot("\(prefix)-single-node", from: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Benchmark tab + Options sheet
         app.tabBars.buttons["Benchmark"].tap()
         XCTAssertTrue(app.navigationBars["Benchmark"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-benchmark")
+        attachScreenshot("\(prefix)-benchmark", from: app)
         app.buttons["Benchmark All Exit Nodes"].tap()
         XCTAssertTrue(app.navigationBars["Benchmark Options"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-benchmark-options")
+        attachScreenshot("\(prefix)-benchmark-options", from: app)
         app.buttons["Switch Manually"].tap()
         XCTAssertTrue(app.navigationBars["Guided Benchmark"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-guided")
+        attachScreenshot("\(prefix)-guided", from: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Done"].tap()
 
         // History tab -> Batch Detail -> Run Detail (Swift Charts)
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Historical Summary"].waitForExistence(timeout: 5))
-        attachScreenshot("\(prefix)-history")
+        attachScreenshot("\(prefix)-history", from: app)
 
         let firstBatch = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '3 nodes'")).firstMatch
         if firstBatch.waitForExistence(timeout: 3) {
             firstBatch.tap()
             XCTAssertTrue(app.navigationBars["Benchmark Run"].waitForExistence(timeout: 5))
-            attachScreenshot("\(prefix)-batch-detail")
+            attachScreenshot("\(prefix)-batch-detail", from: app)
 
             let northDetail = app.buttons.matching(NSPredicate(format: "label CONTAINS 'exit-north-1'")).firstMatch
             if northDetail.waitForExistence(timeout: 3) {
                 northDetail.tap()
                 XCTAssertTrue(app.navigationBars["Run Detail"].waitForExistence(timeout: 5))
-                attachScreenshot("\(prefix)-run-detail-top")
+                attachScreenshot("\(prefix)-run-detail-top", from: app)
                 app.swipeUp()
-                attachScreenshot("\(prefix)-run-detail-charts")
+                attachScreenshot("\(prefix)-run-detail-charts", from: app)
+                app.swipeUp()
+                attachScreenshot("\(prefix)-run-detail-latency", from: app)
             }
         }
     }
 
-    private func attachScreenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    private func attachScreenshot(_ name: String, from app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

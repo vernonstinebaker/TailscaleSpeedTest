@@ -92,10 +92,18 @@ struct SingleNodeBenchmarkView: View {
                         activeTask = nil
                     }
                 } label: {
-                    Label("Benchmark \(node.displayName)", systemImage: "speedometer")
-                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 8) {
+                        Image(systemName: "speedometer")
+                        Text("Benchmark \(node.displayName)")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(model.isRunning)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
         }
         .navigationTitle(node.displayName)

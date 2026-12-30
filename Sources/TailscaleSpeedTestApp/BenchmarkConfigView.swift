@@ -75,13 +75,23 @@ struct BenchmarkConfigView: View {
                 Button {
                     showingOptions = true
                 } label: {
-                    Label("Benchmark All Exit Nodes", systemImage: "speedometer")
-                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 8) {
+                        Image(systemName: "speedometer")
+                        Text("Benchmark All Exit Nodes")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(eligibleNodes.isEmpty || ShortcutBatchOrchestrator.shared.phase != .idle)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             } footer: {
                 if listModel.nodes.isEmpty {
                     Text("Add or import at least one exit node in the Nodes tab to start a benchmark.")
+                } else {
+                    Text("Choose Guided Manual switching or Shortcuts automation on the next step.")
                 }
             }
 

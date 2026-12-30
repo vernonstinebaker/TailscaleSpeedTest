@@ -1,9 +1,11 @@
 import SwiftUI
 import TailscaleSpeedTestCore
+import UIKit
 
 struct CredentialSettingsView: View {
     @State private var model = CredentialSettingsModel()
     @State private var savedSuccessfully = false
+    @State private var copiedVersion = false
     @Environment(\.dismiss)
     private var dismiss
     @Environment(\.accessibilityReduceMotion)
@@ -11,28 +13,25 @@ struct CredentialSettingsView: View {
 
     let onSave: (CredentialSettingsModel) -> Void
 
+    private var hasStoredCredentials: Bool {
+        !model.tailnet.isEmpty ||
+            !model.apiKey.isEmpty ||
+            !model.oauthClientID.isEmpty ||
+            !model.oauthClientSecret.isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 CredentialFormSections(model: model)
 
                 Section {
-                    Button("Save") {
-                        guard model.save() else { return }
-                        onSave(model)
-                        savedSuccessfully = true
-                        Task {
-                            try? await Task.sleep(for: .seconds(0.6))
-                            dismiss()
-                        }
-                    }
-                    .disabled(!model.isConfigured)
-
                     Button("Clear Credentials", role: .destructive) {
                         if model.clear() {
                             onSave(model)
                         }
                     }
+                    .disabled(!hasStoredCredentials)
                 }
 
                 Section("About") {
@@ -47,12 +46,34 @@ struct CredentialSettingsView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    Button {
+                        UIPasteboard.general.string = "TailscaleSpeedTest \(AppVersionInfo.formattedDisplay)"
+                        copiedVersion = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: copiedVersion ? "checkmark" : "doc.on.doc")
+                            Text(copiedVersion ? "Copied Version Info" : "Copy Version Info")
+                        }
+                    }
                 }
             }
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        guard model.save() else { return }
+                        onSave(model)
+                        savedSuccessfully = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(0.6))
+                            dismiss()
+                        }
+                    }
+                    .disabled(!model.isConfigured)
                 }
             }
             .alert(

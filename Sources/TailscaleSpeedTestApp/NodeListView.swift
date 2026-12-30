@@ -231,26 +231,29 @@ private struct NodeRow: View {
             }
 
             if node.capability.isExitNode || node.capability.isSubnetRouter || node.region != nil {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     if node.capability.isExitNode {
-                        Label("Exit", systemImage: "arrow.up.right.circle")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.accent)
+                        badgeItem("Exit", systemImage: "arrow.up.right.circle", color: AppTheme.accent)
                     }
                     if node.capability.isSubnetRouter {
-                        Label("Subnet", systemImage: "square.split.diagonal")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.download)
+                        badgeItem("Subnet", systemImage: "square.split.diagonal", color: AppTheme.download)
                     }
                     if let region = node.region, !region.isEmpty {
-                        Label(region, systemImage: "globe")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        badgeItem(region, systemImage: "globe", color: .secondary)
                     }
                 }
             }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+
+    private func badgeItem(_ title: String, systemImage: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: systemImage)
+            Text(title)
+        }
+        .font(.caption2.weight(.medium))
+        .foregroundStyle(color)
     }
 }
