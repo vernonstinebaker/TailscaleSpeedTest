@@ -9,7 +9,7 @@ public struct ExitNode: Codable, Equatable, Hashable, Identifiable, Comparable, 
     public var note: String?
     public var source: ExitNodeSource
     public var capability: ExitNodeCapability
-    public var createdAt: Date // periphery:ignore
+    public var createdAt: Date
     public var updatedAt: Date
 
     public init(

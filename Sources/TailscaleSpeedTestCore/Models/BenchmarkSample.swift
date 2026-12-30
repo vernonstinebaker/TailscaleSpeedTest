@@ -7,8 +7,8 @@ public struct BenchmarkSample: Codable, Equatable, Hashable, Identifiable, Senda
     }
 
     public let id: UUID
-    public let exitNodeID: ExitNodeIdentifier // periphery:ignore
-    public let targetIdentifier: String // periphery:ignore
+    public let exitNodeID: ExitNodeIdentifier
+    public let targetIdentifier: String
     public let startedAt: Date
     public let endedAt: Date
     public let latencyMilliseconds: Double?

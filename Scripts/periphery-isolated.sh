@@ -23,9 +23,19 @@ YAML
 echo "Building SwiftPM index store..."
 swift build
 
-echo "Running Periphery scan on SwiftPM targets..."
+if [ -d "$ROOT_DIR/.build/out/v5/records" ]; then
+  INDEX_STORE="$ROOT_DIR/.build/out"
+elif [ -d "$ROOT_DIR/.build/debug/index/store" ]; then
+  INDEX_STORE="$ROOT_DIR/.build/debug/index/store"
+else
+  echo "Error: Could not locate SwiftPM index store under $ROOT_DIR/.build" >&2
+  exit 1
+fi
+
+echo "Running Periphery scan on SwiftPM targets using $INDEX_STORE..."
 periphery scan \
   --config "$TMP_CFG" \
   --skip-build \
-  --index-store-path "$ROOT_DIR/.build/out/Index.noindex/DataStore" \
-  --project "$ROOT_DIR" || periphery scan --config "$TMP_CFG"
+  --index-store-path "$INDEX_STORE" \
+  --disable-update-check \
+  --strict

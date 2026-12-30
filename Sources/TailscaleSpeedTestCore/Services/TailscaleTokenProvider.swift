@@ -150,6 +150,6 @@ extension OAuthTokenProvider.OAuthError: LocalizedError {
 
 struct OAuthTokenResponse: Codable {
     let accessToken: String
-    let tokenType: String // periphery:ignore
+    let tokenType: String
     let expiresIn: Int
 }
